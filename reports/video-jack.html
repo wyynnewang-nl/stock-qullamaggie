@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jack Corsellis 教学视频</title>
+<style>
+:root {
+  --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #e4e2db;
+  --up: #12805c; --down: #c23b32; --up-bg: #e3f3ec; --down-bg: #fbe7e5;
+  --amber: #a86400; --amber-bg: #fdf0d9; --accent: #1f4fd1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141412; --card: #1e1e1b; --ink: #ecebe6; --muted: #9c9a93; --line: #2f2e2a;
+    --up: #4cc794; --down: #f0776d; --up-bg: #163a2b; --down-bg: #43201d;
+    --amber: #f2b45a; --amber-bg: #3c2c12; --accent: #8aa8ff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141412; --card: #1e1e1b; --ink: #ecebe6; --muted: #9c9a93; --line: #2f2e2a;
+  --up: #4cc794; --down: #f0776d; --up-bg: #163a2b; --down-bg: #43201d;
+  --amber: #f2b45a; --amber-bg: #3c2c12; --accent: #8aa8ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; }
+main { max-width: 1360px; margin: 0 auto; padding: 28px 16px 48px; }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+header p { margin: 0; color: var(--muted); font-size: 13px; }
+h2 { font-size: 17px; margin: 0; }
+h3 { font-size: 15px; margin: 24px 0 10px; }
+.btn { display: inline-block; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.btn:hover, .btn:focus-visible { border-color: var(--accent); outline: none; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.pos { color: var(--up); } .neg { color: var(--down); } .mut { color: var(--muted); }
+.sub { display: block; font-size: 12px; color: var(--muted); }
+
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 24px 0 10px; }
+.sort { display: inline-flex; gap: 4px; padding: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; font-size: 13px; }
+.sort button { font: inherit; border: 0; background: none; color: var(--muted); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.sort button[aria-pressed="true"] { background: var(--ink); color: var(--card); font-weight: 650; }
+.tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tab { font: inherit; text-align: left; cursor: pointer; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-left: 4px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.tab:hover { border-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tab[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.tab.green { border-left-color: var(--up); } .tab.yellow { border-left-color: var(--amber); } .tab.red { border-left-color: var(--down); }
+.tab .t1 { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.tab .sym { font-weight: 700; } .tab .cn { font-size: 13px; color: var(--muted); }
+.tab .t2 { display: block; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tab .rk { display: inline-block; min-width: 26px; font-size: 11px; font-weight: 700; color: var(--muted); }
+
+.panel[hidden] { display: none; }
+.ov { margin-top: 16px; }
+.ov-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ov-head .px { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.verdict { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 650; padding: 4px 10px; border-radius: 8px; }
+.verdict.green { background: var(--up-bg); color: var(--up); } .verdict.yellow { background: var(--amber-bg); color: var(--amber); }
+.verdict.red { background: var(--down-bg); color: var(--down); }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px; }
+.stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.stat .k { font-size: 12px; color: var(--muted); }
+.stat .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.chip { font-size: 12.5px; padding: 3px 9px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.chip.y { background: var(--up-bg); color: var(--up); } .chip.n { background: var(--down-bg); color: var(--down); }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+th { text-align: right; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: bottom; }
+td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+tr:last-child td { border-bottom: 0; }
+.tbl { overflow-x: auto; padding: 14px 16px; }
+.rank { color: var(--muted); }
+.name a { color: var(--ink); font-weight: 650; text-decoration: none; }
+.name a:hover { color: var(--accent); }
+.name .tk { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.name .co { display: block; font-size: 12px; color: var(--muted); white-space: normal; max-width: 240px; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-top: 3px; }
+.tag.ok { background: var(--up-bg); color: var(--up); } .tag.ld { background: var(--bg); color: var(--muted); }
+.pp { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--up-bg); color: var(--up); }
+.soon { color: var(--down); font-weight: 650; }
+.hi { font-weight: 700; }
+.empty { color: var(--muted); padding: 8px 0; }
+.star { font: inherit; font-size: 17px; line-height: 1; vertical-align: -1px; margin-left: 6px; padding: 2px 4px; border: 0;
+  background: none; color: var(--muted); cursor: pointer; border-radius: 6px; }
+.star:hover, .star:focus-visible { color: var(--amber); background: var(--amber-bg); outline: none; }
+.star[aria-pressed="true"] { color: var(--amber); }
+.watch { margin-top: 36px; }
+.watch-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.watch-head h2 { font-size: 18px; }
+.wst { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-top: 3px; }
+.wst.in { background: var(--up-bg); color: var(--up); } .wst.out { background: var(--bg); color: var(--muted); }
+td.act { padding-left: 4px; }
+.view { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; background: var(--card); }
+.view:hover, .view:focus-visible { border-color: var(--accent); background: var(--accent); color: var(--card); outline: none; }
+
+.tip-wrap { position: relative; display: inline-block; vertical-align: 1px; }
+.info-btn { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--muted); background: none;
+  color: var(--muted); font: italic 700 10px/14px Georgia, serif; cursor: help; text-align: center; }
+.info-btn:hover, .info-btn:focus-visible, .tip-wrap.open .info-btn { border-color: var(--accent); color: var(--accent); outline: none; }
+.tip { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 10; width: min(300px, calc(100vw - 32px));
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  font-size: 13px; font-weight: 400; line-height: 1.6; text-align: left; white-space: normal; box-shadow: 0 12px 32px rgba(0,0,0,.14); }
+.tip::before { content: ""; position: absolute; top: -8px; left: 0; right: 0; height: 8px; }
+.tip .tl { display: block; margin-top: 6px; }
+.tip-wrap:hover .tip, .tip-wrap:focus-within .tip, .tip-wrap.open .tip { display: block; }
+.note { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+footer { margin-top: 32px; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .tabs { grid-template-columns: 1fr 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .tbl { padding: 4px 16px; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tr { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px 10px; }
+  tr:last-child { border-bottom: 0; }
+  td { border: 0; padding: 0; text-align: left !important; white-space: normal; }
+  td.rank { display: none; }
+  td.name, td.wide, td.act { grid-column: 1 / -1; }
+  .view { display: block; text-align: center; padding: 8px; }
+  td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--muted); }
+  .tip { left: 0; right: auto; }
+}
+
+main { max-width: 980px; }
+.vid { margin-top: 20px; display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: center; text-decoration: none; color: var(--ink); }
+.vid:hover .vt { color: var(--accent); }
+.vid img { width: 100%; border-radius: 10px; display: block; aspect-ratio: 16 / 9; object-fit: cover; background: var(--bg); }
+.vid .vt { font-size: 17px; font-weight: 700; line-height: 1.4; }
+.vid .vm { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.vid .go { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 650; color: var(--card); background: #c4302b; border-radius: 999px; padding: 6px 14px; }
+.lead2 { margin-top: 16px; font-size: 14.5px; line-height: 1.7; border-left: 5px solid var(--accent); }
+section.nb { margin-top: 18px; }
+section.nb h2 { font-size: 18px; margin: 0 0 8px; }
+section.nb .card { font-size: 14px; line-height: 1.7; }
+section.nb .card p { margin: 6px 0; }
+section.nb ul, section.nb ol { margin: 4px 0; padding-left: 20px; } section.nb li { margin: 6px 0; }
+table.nt { margin: 8px 0; font-size: 13.5px; }
+table.nt th, table.nt td { white-space: normal; text-align: left !important; vertical-align: top; line-height: 1.6; }
+table.nt td.g { color: var(--up); font-weight: 650; } table.nt td.r { color: var(--down); font-weight: 650; }
+.warnbox { background: var(--amber-bg); border-radius: 10px; padding: 10px 14px; }
+.src { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.case { margin-top: 12px; }
+.case-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.case-h b { font-size: 16px; }
+.tk2 { font-weight: 800; color: var(--accent); font-size: 16px; }
+.mth { margin-left: auto; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--amber-bg); color: var(--amber); }
+.case-g { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 16px; margin-top: 6px; font-size: 13.5px; line-height: 1.65; }
+.case-g h4 { margin: 4px 0 2px; font-size: 12.5px; color: var(--muted); }
+.case-g p { margin: 2px 0 6px; }
+.case-g ul { margin: 2px 0; padding-left: 18px; }
+.case .res { font-weight: 700; color: var(--up); }
+.lesson { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--bg); font-size: 13px; }
+@media (max-width: 860px) { .case-g { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .vid { grid-template-columns: 1fr; } }
+
+.tchart { margin: 10px 0 4px; }
+.tchart svg { width: 100%; height: auto; display: block; background: var(--bg); border-radius: 10px; }
+.tchart .grid { stroke: var(--line); stroke-width: 1; }
+.tchart .ax { font-size: 10px; fill: var(--muted); }
+.tchart .e9 { stroke: #2f6fe4; stroke-width: 1.6; }
+.tchart .e21 { stroke: #e08a00; stroke-width: 1.6; }
+.tchart .av { stroke: #9b51e0; stroke-width: 1.6; stroke-dasharray: 5 3; }
+.tchart .stopl { stroke: var(--down); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.tchart .evl { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.tchart .lb { font-size: 11px; font-weight: 700; }
+.tchart .buy { fill: var(--up); } .tchart .sell { fill: #2f6fe4; } .tchart .stopt { fill: var(--down); } .tchart .ev { fill: var(--muted); font-weight: 600; }
+.tchart .mk-buy, .tchart .dot-buy { fill: var(--up); } .tchart .mk-sell, .tchart .dot-sell { fill: #2f6fe4; }
+.tchart .dot-buy, .tchart .dot-sell { stroke: var(--card); stroke-width: 1.2; }
+.tlegend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.tlegend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; margin-right: 4px; vertical-align: middle; }
+.tlegend .l9 { border-color: #2f6fe4; } .tlegend .l21 { border-color: #e08a00; } .tlegend .lav { border-color: #9b51e0; border-top-style: dashed; }
+.tlegend .lst { border-color: var(--down); border-top-style: dashed; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>🎬 Jack Corsellis 教学视频</h1>
+    <p>视频总结：核心内容和实操细节 · 生成于 2026-12-27 15:48</p>
+  </div>
+  <div><a class="btn" href="latest.html">← 回到今日动量股</a></div>
+</header>
+
+<a class="card vid" href="https://www.youtube.com/watch?v=we5LLjFlHCc&amp;t=19s" target="_blank" rel="noopener">
+  <img src="https://i.ytimg.com/vi/we5LLjFlHCc/hqdefault.jpg" alt="视频封面">
+  <div>
+    <div class="vt">QULLAMAGGIE Stock Trading Strategy EXPLAINED | $5k to $100m!</div>
+    <div class="vm">Jack Corsellis · 2:08:07 · 2023-05-12 · 英文</div>
+    <span class="go">▶ 在 YouTube 观看 ↗</span>
+  </div>
+</a>
+
+<div class="card lead2">作者把 Qullamaggie 在直播、推特里说过的话整理成一套完整流程：怎么找机会 → 怎么控制初始风险 → 买入后怎么降低风险 → 怎么让利润最大化 → 心态和刻意练习。</div>
+
+<section class="nb"><h2>一句话策略</h2><div class="card"><p>做领涨的动量股，在风险小、上涨空间大的位置买入；买进后先降低风险，剩下的仓位沿着 10 日或 20 日均线一直拿着。
+<b>他的胜率只有 20–35%</b>，靠亏小赚大。他有三种形态：延续型突破、EP（跳空缺口），以及做空的抛物线形态（视频不讲做空）。</p></div></section><section class="nb"><h2>1. 大盘过滤</h2><div class="card"><ul>
+<li><b>只看纳斯达克综合指数（IXIC）</b>：10 日线在 20 日线上方、两条线都向上，才是适合做突破的环境；反过来时突破失败率很高，做多波段就不该做。</li>
+<li><b>每年通常有 3–6 个月很难赚钱</b>：可以空仓几周甚至几个月。账户翻倍、翻三倍，靠的是另外那 3–6 个月的好行情。</li></ul></div></section><section class="nb"><h2>2. 突破形态的条件</h2><div class="card"><ul>
+<li><b>前一波大涨</b>：过去 1–3 个月涨了 30–100% 以上，通常几天到几周内涨完。</li>
+<li><b>有序回调</b>：低点一个比一个高，振幅越来越小（和 Minervini 的 VCP 一样），最好成交量也在萎缩。</li>
+<li><b>整理时间 2 周到 2 个月</b>：整理期间股价贴着上升的 10 日线和/或 20 日线走，有时是 50 日线。他很少买 50 日线下方的股票。</li>
+<li><b>走势要“干净”</b>：突破前的上涨越平滑越好。在均线上下乱窜（choppy）的股票不做，因为之后用均线管理仓位会被反复震出去。</li>
+<li><b>相对强度</b>：还在整理时，相对强度线（RS 线）或股价就创出 52 周新高，是很强的信号（“被按在水下的篮球”，大盘一松手它就弹上来）。</li>
+<li><b>板块效应</b>：如果所在板块是市场热点，3.5–4 星的形态也可以当 5 星做。</li>
+<li><b>股票本身</b>：流动性好；ADR（日均振幅）3–6% 以上，越高越好。他的原话：“低 ADR 的股票等于垃圾，高 ADR 的等于黄金。”</li></ul></div></section><section class="nb"><h2>3. 入场：开盘区间高点（ORH），附具体例子</h2><div class="card"><ul>
+<li><b>怎么买</b>：盯 1 分钟、5 分钟或 60 分钟的第一根 K 线，价格突破这根 K 线的最高点就买（60 分钟图上第一根其实只有 30 分钟）。</li>
+<li><b>止损固定放在当天最低点</b>：止损距离必须小于 ADR 或 ATR（日均真实波幅），<b>最理想是 ADR 的 1/3 到 1/2</b>。</li></ul>
+<table class="nt"><thead><tr><th>ONON（ADR 4.75%，突破前一天高点 30.09）</th><th>买入价</th><th>止损（当天最低 29.98）</th><th>判断</th></tr></thead><tbody>
+<tr><td>1 分钟图</td><td>30.56</td><td>风险 1.89%，约 0.4 个 ADR</td><td class="g">很好</td></tr>
+<tr><td>5 分钟图</td><td>30.87</td><td>风险 2.88%，约半个 ADR 多一点</td><td class="g">还可以</td></tr>
+<tr><td>60 分钟图</td><td>32.18</td><td>风险 6.86%，超过 ADR</td><td class="r">不做（这次也没触发）</td></tr></tbody></table>
+<ul><li><b>规律</b>：周期越长，确认越充分，但买得越贵、止损越宽。</li>
+<li><b>另一条原则</b>：当天已经涨超过 1 个 ATR 就不买，最好在只涨了 ATR 的 1/3 到 2/3 时上车，否则就是在追高。</li></ul></div></section><section class="nb"><h2>4. 仓位与风险</h2><div class="card"><ul>
+<li><b>每笔风险</b>：账户的 0.3–0.5%（账户小的时候用过 1%）。</li>
+<li><b>单只上限</b>：一只股票最多占账户 25%。</li>
+<li><b>只做有空间的交易</b>：判断赚不到 10 倍风险（10R）的就不做；他很多波段能赚 20–50R。</li></ul></div></section><section class="nb"><h2>5. 降低风险 + 让利润奔跑</h2><div class="card"><ul>
+<li><b>买入方式</b>：一次买够，不分批加仓；但要分批卖。</li>
+<li><b>3–5 天后卖掉 1/3 到 1/2</b>，止损移到成本价。</li>
+<li><b>剩下的跟 10 日线</b>（快票、新手用这条）或 20 日线：等<b>第一次收盘</b>跌破才卖，盘中跌破不算。盘中刺破均线又收回的长下影线，常常是在洗盘。</li>
+<li><b>均线分档</b>：最强的股票踩 10 日线，强的踩 20 日线，慢的踩 50 日线。他从 2023 年 2 月起改用 10 日指数均线（EMA）。</li>
+<li><b>作者自己的统计</b>（500 个突破，平均止损 4.95%）：第一次收盘跌破 10 日 EMA 前，平均涨 28.8%，约 5.7R；第一次收盘跌破 21 日 EMA 前，平均涨 42%，约 7.8R。</li>
+<li><b>模拟计算</b>（250 笔交易，胜率 40%）：平均亏损从 10% 降到 5%，总收益从 47% 变成 264%；再多 2 笔 +500% 和 +700% 的大赢家，总收益变成 1037%。结论：<b>控制亏损 + 抓住少数大赢家，决定一切</b>。</li></ul></div></section><section class="nb"><h2>6. EP（跳空缺口）的条件</h2><div class="card"><ul>
+<li><b>跳空和成交量</b>：跳空超过 10%；开盘 15–30 分钟就能成交平时一整天的量。</li>
+<li><b>基本面</b>：盈利、营收是两位数甚至三位数增长，并且大幅超预期，或者有重大消息（比如拿到长期大合同）。</li>
+<li><b>位置</b>：从整理区（底部）里跳出来，而不是已经涨了好几个月之后。最好跳过整理区高点和所有均线。</li>
+<li><b>要避开</b>：跳空撞上向下的 50 日线或 200 日线，或者上方有大量套牢盘（之前高位买入的人一回本就卖）。</li>
+<li><b>买卖方法</b>：和突破一样，开盘区间高点买，止损当天最低点，之后用 10 日线或 20 日线跟踪。</li></ul></div></section><section class="nb"><h2>7. 选股和基本面</h2><div class="card"><ul>
+<li><b>只用 3 个扫描</b>：1 个月、3 个月、6 个月涨幅榜，加上成交额和 ADR 两个条件，取涨幅前 7% 左右的股票。</li>
+<li><b>收盘后扫描</b>：把好的形态放进观察名单，第二天只盯名单。</li>
+<li><b>看市场健康度</b>：如果只有一两个板块有好形态，说明市场底层偏弱。</li>
+<li><b>业绩是“火箭燃料”</b>：大涨背后通常是业绩大增。股价常常在业绩见顶时、甚至更早就见顶。</li></ul></div></section><section class="nb"><h2>8. 心态和刻意练习</h2><div class="card"><ul>
+<li><b>大部分时间都在回撤中</b>：他 2020 年赚了 500%，但有一半时间账户处于回撤状态。</li>
+<li><b>只跟价格，不预测</b>；<b>最好的交易员是最会认亏的人</b>。</li>
+<li><b>刻意练习</b>：同一个形态要研究 500–1000 小时、上千个历史例子，建立自己的形态图库（model book）。</li>
+<li><b>K 线逐根回放</b>：一小时能练几十笔，获得快速反馈。</li>
+<li><b>复盘</b>：把每笔交易打印出来标注，找出自己的问题。</li>
+<li><b>要用真钱练</b>：才能练到情绪控制。</li></ul></div></section>
+
+<section class="nb"><h2>和你现在的系统对照</h2><div class="card"><ul>
+<li><b>两个视频的共同点</b>（你的系统基本都有）：大盘过滤、止损放当天最低点、开盘区间高点入场、几天后先卖一部分并把止损移到成本、剩下的跟短期均线、每笔风险约 0.5%。</li>
+<li><b>值得调整的地方：止损可以更紧</b>。你现在的规则是止损不超过 1 个 ADR，这是上限。Qullamaggie 理想的止损是 <b>ADR 的 1/3 到 1/2</b>，当天已经涨超过 1 个 ATR 就不追；Martin 的硬上限是 <b>ADR 的一半且最多 5%</b>，实际超过 3% 就放弃。</li>
+<li><b>Martin 新增的三样东西</b>：回调买法（等 V 型急跌到支撑、一过前一根 K 线高点就买）；用 AVWAP 找支撑位；EP 等先砸再买（适合开盘假突破多的时期，也就是<a href="anti-ai.html">防止被 AI 洗盘</a>页里提到的情况）。</li></ul></div></section>
+<p class="src">总结依据视频字幕整理（英文自动字幕，偶有听写错误，已按上下文理解）。仅供学习，不构成投资建议。</p>
+</main>
+</body>
+</html>

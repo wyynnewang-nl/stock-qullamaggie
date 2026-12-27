@@ -1,0 +1,16 @@
+# 环境、缓存、日志
+.venv/
+__pycache__/
+cache/
+logs/
+node_modules/
+.DS_Store
+
+# 个人交易记录（不公开）
+journal/
+reports/journal.html
+
+# 版权资料和对话导出（不公开）
+slides/
+notes/日本失去三十年/*.pdf
+notes/google-ai/*.pdf

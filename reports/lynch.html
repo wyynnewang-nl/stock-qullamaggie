@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>林奇基本面选股</title>
+<style>
+:root {
+  --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #e4e2db;
+  --up: #12805c; --down: #c23b32; --up-bg: #e3f3ec; --down-bg: #fbe7e5;
+  --amber: #a86400; --amber-bg: #fdf0d9; --accent: #1f4fd1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141412; --card: #1e1e1b; --ink: #ecebe6; --muted: #9c9a93; --line: #2f2e2a;
+    --up: #4cc794; --down: #f0776d; --up-bg: #163a2b; --down-bg: #43201d;
+    --amber: #f2b45a; --amber-bg: #3c2c12; --accent: #8aa8ff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141412; --card: #1e1e1b; --ink: #ecebe6; --muted: #9c9a93; --line: #2f2e2a;
+  --up: #4cc794; --down: #f0776d; --up-bg: #163a2b; --down-bg: #43201d;
+  --amber: #f2b45a; --amber-bg: #3c2c12; --accent: #8aa8ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; }
+main { max-width: 1360px; margin: 0 auto; padding: 28px 16px 48px; }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+header p { margin: 0; color: var(--muted); font-size: 13px; }
+h2 { font-size: 17px; margin: 0; }
+h3 { font-size: 15px; margin: 24px 0 10px; }
+.btn { display: inline-block; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.btn:hover, .btn:focus-visible { border-color: var(--accent); outline: none; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.pos { color: var(--up); } .neg { color: var(--down); } .mut { color: var(--muted); }
+.sub { display: block; font-size: 12px; color: var(--muted); }
+
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 24px 0 10px; }
+.sort { display: inline-flex; gap: 4px; padding: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; font-size: 13px; }
+.sort button { font: inherit; border: 0; background: none; color: var(--muted); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.sort button[aria-pressed="true"] { background: var(--ink); color: var(--card); font-weight: 650; }
+.tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tab { font: inherit; text-align: left; cursor: pointer; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-left: 4px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.tab:hover { border-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tab[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.tab.green { border-left-color: var(--up); } .tab.yellow { border-left-color: var(--amber); } .tab.red { border-left-color: var(--down); }
+.tab .t1 { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.tab .sym { font-weight: 700; } .tab .cn { font-size: 13px; color: var(--muted); }
+.tab .t2 { display: block; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tab .rk { display: inline-block; min-width: 26px; font-size: 11px; font-weight: 700; color: var(--muted); }
+
+.panel[hidden] { display: none; }
+.ov { margin-top: 16px; }
+.ov-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ov-head .px { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.verdict { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 650; padding: 4px 10px; border-radius: 8px; }
+.verdict.green { background: var(--up-bg); color: var(--up); } .verdict.yellow { background: var(--amber-bg); color: var(--amber); }
+.verdict.red { background: var(--down-bg); color: var(--down); }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px; }
+.stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.stat .k { font-size: 12px; color: var(--muted); }
+.stat .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.chip { font-size: 12.5px; padding: 3px 9px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.chip.y { background: var(--up-bg); color: var(--up); } .chip.n { background: var(--down-bg); color: var(--down); }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+th { text-align: right; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: bottom; }
+td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+tr:last-child td { border-bottom: 0; }
+.tbl { overflow-x: auto; padding: 14px 16px; }
+.rank { color: var(--muted); }
+.name a { color: var(--ink); font-weight: 650; text-decoration: none; }
+.name a:hover { color: var(--accent); }
+.name .tk { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.name .co { display: block; font-size: 12px; color: var(--muted); white-space: normal; max-width: 240px; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-top: 3px; }
+.tag.ok { background: var(--up-bg); color: var(--up); } .tag.ld { background: var(--bg); color: var(--muted); }
+.pp { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--up-bg); color: var(--up); }
+.soon { color: var(--down); font-weight: 650; }
+.hi { font-weight: 700; }
+.empty { color: var(--muted); padding: 8px 0; }
+.star { font: inherit; font-size: 17px; line-height: 1; vertical-align: -1px; margin-left: 6px; padding: 2px 4px; border: 0;
+  background: none; color: var(--muted); cursor: pointer; border-radius: 6px; }
+.star:hover, .star:focus-visible { color: var(--amber); background: var(--amber-bg); outline: none; }
+.star[aria-pressed="true"] { color: var(--amber); }
+.watch { margin-top: 36px; }
+.watch-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.watch-head h2 { font-size: 18px; }
+.wst { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-top: 3px; }
+.wst.in { background: var(--up-bg); color: var(--up); } .wst.out { background: var(--bg); color: var(--muted); }
+td.act { padding-left: 4px; }
+.view { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; background: var(--card); }
+.view:hover, .view:focus-visible { border-color: var(--accent); background: var(--accent); color: var(--card); outline: none; }
+
+.tip-wrap { position: relative; display: inline-block; vertical-align: 1px; }
+.info-btn { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--muted); background: none;
+  color: var(--muted); font: italic 700 10px/14px Georgia, serif; cursor: help; text-align: center; }
+.info-btn:hover, .info-btn:focus-visible, .tip-wrap.open .info-btn { border-color: var(--accent); color: var(--accent); outline: none; }
+.tip { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 10; width: min(300px, calc(100vw - 32px));
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  font-size: 13px; font-weight: 400; line-height: 1.6; text-align: left; white-space: normal; box-shadow: 0 12px 32px rgba(0,0,0,.14); }
+.tip::before { content: ""; position: absolute; top: -8px; left: 0; right: 0; height: 8px; }
+.tip .tl { display: block; margin-top: 6px; }
+.tip-wrap:hover .tip, .tip-wrap:focus-within .tip, .tip-wrap.open .tip { display: block; }
+.note { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+footer { margin-top: 32px; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .tabs { grid-template-columns: 1fr 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .tbl { padding: 4px 16px; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tr { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px 10px; }
+  tr:last-child { border-bottom: 0; }
+  td { border: 0; padding: 0; text-align: left !important; white-space: normal; }
+  td.rank { display: none; }
+  td.name, td.wide, td.act { grid-column: 1 / -1; }
+  .view { display: block; text-align: center; padding: 8px; }
+  td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--muted); }
+  .tip { left: 0; right: auto; }
+}
+
+.intro { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+.intro .card { padding: 16px; font-size: 13.5px; }
+.intro b { display: block; font-size: 14px; margin-bottom: 4px; }
+.funnel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; font-size: 13px; }
+.funnel .st { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; }
+.funnel .st b { font-variant-numeric: tabular-nums; margin-right: 4px; }
+.funnel .st.last { border-color: var(--accent); color: var(--accent); }
+.funnel .ar { color: var(--muted); }
+
+.ly { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ly th { text-align: right; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 9px 10px;
+  border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ly td { text-align: right; padding: 12px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
+.ly th:nth-child(-n+2), .ly td:nth-child(-n+2) { text-align: left; }
+.ly tr:last-child td { border-bottom: 0; }
+.ly th[title] { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+.ly .rank { color: var(--muted); width: 26px; }
+.ly td.name { white-space: normal; min-width: 200px; max-width: 300px; }
+.ly .name a { color: var(--ink); font-weight: 650; text-decoration: none; }
+.ly .name a:hover { color: var(--accent); }
+.ly .tk { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.ly .ind { display: block; font-size: 12px; color: var(--muted); }
+.chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; margin-top: 4px; }
+.chip.fast { background: var(--up-bg); color: var(--up); }
+.chip.stal { background: var(--line); color: var(--ink); }
+.chip.hot { background: var(--amber-bg); color: var(--amber); }
+.chip.ok { background: var(--up-bg); color: var(--up); }
+.acc { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-top: 3px; }
+.acc.强 { background: var(--up-bg); color: var(--up); }
+.acc.有 { background: var(--amber-bg); color: var(--amber); }
+.acc.弱 { background: var(--line); color: var(--muted); }
+.bars { display: inline-block; vertical-align: middle; margin-right: 6px; }
+.bars rect { fill: var(--accent); opacity: .75; }
+.bars rect:last-child { opacity: 1; }
+.good { color: var(--up); font-weight: 650; } .warn { color: var(--amber); font-weight: 650; } .bad { color: var(--down); }
+.view { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; background: var(--card); }
+.view:hover, .view:focus-visible { border-color: var(--accent); background: var(--accent); color: var(--card); outline: none; }
+.view.sm { font-size: 12px; padding: 3px 8px; margin-top: 4px; }
+.tblwrap { overflow-x: auto; }
+
+.tip-wrap { position: relative; display: inline-block; }
+.tip { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 20;
+  width: min(460px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; text-align: left; white-space: normal;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px 18px; font-size: 13px; font-weight: 400; line-height: 1.6; box-shadow: 0 12px 32px rgba(0, 0, 0, .14); }
+.tip-wrap:hover .tip, .tip-wrap:focus-within .tip, .tip-wrap.open .tip { display: block; }
+.tip::before { content: ""; position: absolute; top: -8px; left: 0; right: 0; height: 8px; }
+.tip h4 { font-size: 13px; margin: 0 0 6px; color: var(--muted); }
+.tip h4:not(:first-child) { margin-top: 12px; }
+.tip ul { margin: 0; padding-left: 18px; } .tip li { margin: 3px 0; }
+.moat ol { margin: 8px 0 0; padding-left: 20px; font-size: 14px; } .moat li { margin: 6px 0; }
+.note { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+footer { margin-top: 32px; font-size: 12px; color: var(--muted); }
+
+
+:root { --p1: #c23b32; --p1-bg: #fbe7e5; --p2: #12805c; --p2-bg: #e3f3ec; --p3: #1f4fd1; --p3-bg: #e6ecfb; --p4: #a86400; --p4-bg: #fdf0d9; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --p1: #f0776d; --p1-bg: #43201d; --p2: #4cc794; --p2-bg: #163a2b; --p3: #8aa8ff; --p3-bg: #1c2645; --p4: #f2b45a; --p4-bg: #3c2c12; } }
+:root[data-theme="dark"] { --p1: #f0776d; --p1-bg: #43201d; --p2: #4cc794; --p2-bg: #163a2b; --p3: #8aa8ff; --p3-bg: #1c2645; --p4: #f2b45a; --p4-bg: #3c2c12; }
+.lbaro, .iron { margin-top: 20px; }
+.lb-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.lb-head h2 { margin: 0; font-size: 17px; }
+.lb-now { font-size: 15px; } .lb-now b { font-size: 17px; }
+.lb-tag { display: inline-block; margin-left: 8px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+  background: var(--ink); color: var(--card); }
+.lb-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.lseg { position: relative; border: 2px solid transparent; border-radius: 12px; padding: 12px 12px 10px; font-size: 12.5px; }
+.lseg .ic { font-size: 20px; }
+.lseg .nm { font-size: 14.5px; font-weight: 700; margin-top: 2px; }
+.lseg .sb { font-size: 12px; font-weight: 600; opacity: .85; }
+.lseg .ft { color: var(--muted); margin-top: 6px; line-height: 1.5; }
+.lseg .cnt { margin-top: 8px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lseg .flag { position: absolute; top: -10px; right: 10px; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: var(--card); }
+.lseg.near { border-style: dashed; }
+.lseg.p1 { background: var(--p1-bg); } .lseg.p1 .nm, .lseg.p1 .sb { color: var(--p1); } .lseg.p1.cur, .lseg.p1.near { border-color: var(--p1); } .lseg.p1 .flag { background: var(--p1); }
+.lseg.p2 { background: var(--p2-bg); } .lseg.p2 .nm, .lseg.p2 .sb { color: var(--p2); } .lseg.p2.cur, .lseg.p2.near { border-color: var(--p2); } .lseg.p2 .flag { background: var(--p2); }
+.lseg.p3 { background: var(--p3-bg); } .lseg.p3 .nm, .lseg.p3 .sb { color: var(--p3); } .lseg.p3.cur, .lseg.p3.near { border-color: var(--p3); } .lseg.p3 .flag { background: var(--p3); }
+.lseg.p4 { background: var(--p4-bg); } .lseg.p4 .nm, .lseg.p4 .sb { color: var(--p4); } .lseg.p4.cur, .lseg.p4.near { border-color: var(--p4); } .lseg.p4 .flag { background: var(--p4); }
+.lb-axis { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.lb-why { margin-top: 14px; font-size: 13px; }
+.lb-why .row { margin: 6px 0; }
+.ck { display: inline-block; margin: 3px 6px 3px 0; padding: 2px 8px; border-radius: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ck.y { background: var(--up-bg); color: var(--up); } .ck.n { background: var(--bg); color: var(--muted); }
+.lb-action { margin-top: 14px; padding: 14px 16px; border-radius: 10px; border-left: 5px solid var(--line); background: var(--bg); font-size: 14px; }
+.lbaro.s1 .lb-action { border-left-color: var(--p1); } .lbaro.s2 .lb-action { border-left-color: var(--p2); }
+.lbaro.s3 .lb-action { border-left-color: var(--p3); } .lbaro.s4 .lb-action { border-left-color: var(--p4); }
+.lbaro.tr .lb-action { border-left-color: var(--amber); }
+.lb-action h3 { margin: 0 0 6px; font-size: 14px; }
+.lb-action p { margin: 4px 0; }
+.tkr { display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--card); border: 1px solid var(--line);
+  border-radius: 6px; padding: 1px 7px; margin: 2px 4px 2px 0; text-decoration: none; }
+.tkr:hover { border-color: var(--accent); }
+
+.iron .lb-tag.up { background: var(--up); } .iron .lb-tag.down { background: var(--down); } .iron .lb-tag.mixed { background: var(--amber); }
+.ir-idx { font-size: 13px; margin: 4px 0; } .ir-idx b { display: inline-block; min-width: 44px; }
+.ir-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.ir { position: relative; border: 2px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 13.5px; opacity: .7; }
+.ir.on { opacity: 1; }
+.ir.down.on { border-color: var(--down); background: var(--down-bg); } .ir.up.on { border-color: var(--up); background: var(--up-bg); }
+.ir h3 { margin: 0 0 4px; font-size: 14.5px; }
+.ir .cond { color: var(--muted); font-size: 12.5px; margin-bottom: 8px; }
+.ir p { margin: 4px 0; }
+.ir .flag { position: absolute; top: -10px; right: 12px; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: var(--card); }
+.ir.down .flag { background: var(--down); } .ir.up .flag { background: var(--up); }
+.ir-mixed { margin-top: 12px; font-size: 13px; padding: 10px 14px; border-radius: 10px; background: var(--amber-bg); color: var(--amber); font-weight: 600; }
+.ir-foot { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+
+.strat { margin-top: 16px; }
+.strat h3 { margin: 0 0 8px; font-size: 15px; }
+.stabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.stab { font: inherit; font-size: 13px; cursor: pointer; background: var(--card); color: var(--muted); border: 1px solid var(--line);
+  border-radius: 999px; padding: 4px 12px; }
+.stab:hover { border-color: var(--accent); color: var(--ink); }
+.stab[aria-selected="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); font-weight: 650; }
+.stab .now { font-size: 10.5px; font-weight: 700; margin-left: 4px; color: var(--amber); }
+.spanel[hidden] { display: none; }
+.spanel .si { font-size: 13.5px; margin: 0 0 10px; }
+.st-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed; }
+.st-tbl th, .st-tbl td { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.st-tbl th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 0 10px 8px; border-bottom: 1px solid var(--line); }
+.st-tbl td { vertical-align: top; padding: 12px 10px; border-bottom: 1px solid var(--line); line-height: 1.6; }
+.st-tbl tr:last-child td { border-bottom: 0; }
+.st-tbl .c1 { width: 22%; font-weight: 700; } .st-tbl .c1 .n { color: var(--muted); margin-right: 4px; }
+.st-tbl .c2 { width: 38%; } .st-tbl th:nth-child(1) { width: 22%; } .st-tbl th:nth-child(2) { width: 38%; } .st-tbl .c2 b { display: block; }
+.st-tbl .c3 .case { display: block; } .st-tbl .c3 .dir { display: block; margin-top: 4px; color: var(--muted); }
+.st-tbl .live { display: block; margin-top: 6px; font-size: 12.5px; }
+.st-tbl .live .lbl { color: var(--muted); margin-right: 4px; }
+.st-tbl .live .none { color: var(--muted); }
+.tkr.core { color: var(--ink); }
+.st-tbl tr.more td { padding-top: 0; }
+.st-more { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+.st-rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 13px; }
+.st-rules b { display: block; font-size: 12px; margin-bottom: 2px; }
+.st-rules .r-buy b { color: var(--up); } .st-rules .r-exit b { color: var(--accent); } .st-rules .r-trap b { color: var(--down); }
+.cand { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px; font-variant-numeric: tabular-nums; table-layout: auto; }
+.cand th { text-align: right; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 0 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cand td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cand th:first-child, .cand td:first-child { text-align: left; white-space: normal; }
+.cand tr:last-child td { border-bottom: 0; }
+.cand a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.cand .cn { color: var(--muted); margin-left: 6px; }
+.cand-cap { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.alloc { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--amber-bg); color: var(--ink); font-size: 13px; }
+.alloc b { color: var(--amber); }
+@media (max-width: 760px) {
+  .st-rules { grid-template-columns: 1fr; }
+  .cand-wrap { overflow-x: auto; }
+}
+@media (max-width: 760px) {
+  .st-tbl thead { display: none; }
+  .st-tbl, .st-tbl tbody, .st-tbl tr, .st-tbl td { display: block; width: 100% !important; }
+  .st-tbl tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .st-tbl td { border: 0; padding: 3px 0; }
+}
+@media (max-width: 900px) { .intro { grid-template-columns: 1fr; } .lb-bar { grid-template-columns: 1fr 1fr; gap: 14px; } }
+@media (max-width: 600px) { .lb-bar, .ir-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .st-tbl table.cand { display: table; width: 100% !important; min-width: 520px; }
+  .st-tbl table.cand thead { display: table-header-group; }
+  .st-tbl table.cand tbody { display: table-row-group; }
+  .st-tbl table.cand tr { display: table-row; padding: 0; border: 0; }
+  .st-tbl table.cand th, .st-tbl table.cand td { display: table-cell; width: auto !important; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .st-tbl table.cand tr:last-child td { border-bottom: 0; }
+  .st-tbl .cand-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 760px) {
+  .tblwrap { overflow: visible; }
+  .ly, .ly tbody, .ly tr, .ly td { display: block; width: 100%; }
+  .ly thead { display: none; }
+  .ly tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .ly td { border: 0; padding: 0; text-align: left !important; white-space: normal; }
+  .ly td.rank { display: none; }
+  .ly td.name, .ly td.act { grid-column: 1 / -1; }
+  .ly td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--muted); }
+  .view { display: inline-block; }
+  .ly td.act br { display: none; }
+  .view.sm { margin: 0 0 0 6px; font-size: 13px; padding: 5px 10px; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>林奇基本面 29 只</h1>
+    <p>按彼得·林奇的标准从全美股筛选 · 财务数据来自各公司最近 4 个财年年报 · 生成于 2026-12-12 08:48 · 每周六更新</p>
+  </div>
+  <div><a class="btn" href="latest.html">← 回到今日动量股</a></div>
+</header>
+
+<section class="card lbaro s3 tr"><div class="lb-head"><h2>林奇晴雨表 · 大盘处在哪个阶段</h2><div class="lb-now">当前：<b>调整 / 过渡期</b><span class="lb-tag">介于 ③ 牛市中后期 和 ① 熊市恐慌期之间</span></div></div><div class="lb-bar"><div class="lseg p1 near"><span class="flag">正在靠近</span><div class="ic" aria-hidden="true">📉</div><div class="nm">① 熊市恐慌期</div><div class="sb">泥沙俱下</div><div class="ft">好股票和烂股票一起暴跌，市场极度悲观</div><div class="cnt">条件满足 0/4</div></div><div class="lseg p2"><div class="ic" aria-hidden="true">🌱</div><div class="nm">② 牛市初期</div><div class="sb">复苏启动</div><div class="ft">经济数据刚见底，机构资金开始回流</div><div class="cnt">条件满足 1/4</div></div><div class="lseg p3 near"><span class="flag">从这里回落</span><div class="ic" aria-hidden="true">☀️</div><div class="nm">③ 牛市中后期</div><div class="sb">稳步主升</div><div class="ft">业绩持续兑现，市场情绪乐观</div><div class="cnt">条件满足 2/4</div></div><div class="lseg p4"><div class="ic" aria-hidden="true">🍸</div><div class="nm">④ 牛市狂热期</div><div class="sb">鸡尾酒会阶段</div><div class="ft">身边不炒股的人都在谈论股票，题材股满天飞，优质股估值普遍泡沫化</div><div class="cnt">条件满足 0/4</div></div></div><p class="lb-axis">一轮完整的牛熊按 ①→②→③→④ 循环。阶段由程序每天按标普 / 纳指的回撤和均线、VIX、恐惧贪婪指数、市场广度 MMFI，以及林奇名单本身（多少只跌破 50 日线、多少只估值还合理）自动判断。数据截至 2026-12-17。</p><div class="lb-why"><div class="row"><b>③ 牛市中后期</b>　<span class="ck n">✗ 标普在向上的 200 日线上方（-2.4%）</span><span class="ck y">✓ 标普回撤 &lt;10%（现 -8.0%）</span><span class="ck n">✗ 情绪乐观但不疯：恐惧贪婪 40–75（现 32）</span><span class="ck y">✓ 还有合理估值好股：名单 PEG ≤1.5 占 ≥25%（现 46%）</span></div><div class="row"><b>① 熊市恐慌期</b>　<span class="ck n">✗ 指数从高点回撤 ≥15%（纳指 -12.2%）</span><span class="ck n">✗ 恐慌：VIX ≥30 或恐惧贪婪 ≤25（现 20.4 / 32）</span><span class="ck n">✗ 泥沙俱下：林奇名单 ≥60% 跌破 50 日线（现 55%）</span><span class="ck n">✗ 市场广度 MMFI ≤25%（现 28%）</span></div><p class="note">进入 ① 熊市恐慌期需要回撤 ≥15% 且 4 条里满足 3 条（还差 3 条）。未满足：指数从高点回撤 ≥15%（纳指 -12.2%）；恐慌：VIX ≥30 或恐惧贪婪 ≤25（现 20.4 / 32）；泥沙俱下：林奇名单 ≥60% 跌破 50 日线（现 55%）；市场广度 MMFI ≤25%（现 28%）</p></div><div class="lb-action"><h3>林奇式应对：调整期</h3><p>不慌、不追，准备购物清单。林奇说过，10% 以上的回调平均每一两年就有一次，没人能预测。好公司不因为大盘跌就卖；把名单里最想要的好公司和目标价列好、留足现金。真到泥沙俱下（阶段 ①）时分批大举买入，现在最多对 PEG &lt; 1 的好公司小批量试探。</p><p><b>先从名单里看</b>：平时嫌贵的高增长好公司（PE ≥30、利润增速最高），跌下来时优先低吸：<a class="tkr" href="#row-RDVT">RDVT</a><a class="tkr" href="#row-PAYS">PAYS</a><a class="tkr" href="#row-AGYS">AGYS</a><a class="tkr" href="#row-SN">SN</a><a class="tkr" href="#row-ANET">ANET</a><a class="tkr" href="#row-P">P</a></p></div><div class="strat"><div class="stabs" role="tablist" aria-label="各时期操作建议"><button type="button" class="stab" role="tab" data-p="sp-tr" aria-selected="true">调整 / 过渡期<span class=now>当前</span></button><button type="button" class="stab" role="tab" data-p="sp-1" aria-selected="false">① 熊市恐慌期</button><button type="button" class="stab" role="tab" data-p="sp-2" aria-selected="false">② 牛市初期</button><button type="button" class="stab" role="tab" data-p="sp-3" aria-selected="false">③ 牛市中后期</button><button type="button" class="stab" role="tab" data-p="sp-4" aria-selected="false">④ 牛市狂热期</button></div><div class="spanel" id="sp-tr" role="tabpanel"><h3>市场调整期的 4 大“高仓位”避风港</h3><p class="si">大盘回调但还没到泥沙俱下：仓位往抗跌、有股息托底的公司集中，同时盯住被错杀的真成长股。</p><p class="alloc"><b>仓位参考</b>　参考仓位框架（示例，按自己的风险承受能力调整，不是林奇原话）：避风港 1–3 类合计 50–70%；被错杀的真成长股 10–20%，分 3 批买；现金 20–30%，留给进入 ① 熊市恐慌期后大举捡便宜。</p><table class="st-tbl"><thead><tr><th>股票类别</th><th>林奇的配置逻辑</th><th>历史典型案例与现实对应方向</th></tr></thead><tbody><tr><td class="c1"><span class="n">1.</span>稳定增长型消费股（Stalwarts）</td><td class="c2"><b>抗衰退“压舱石”</b>无论股市怎么跌，人们每天还是要喝饮料、吃零食、用日用品、去平价超市买菜，业绩不受宏观波动影响，下跌幅度远小于大盘。</td><td class="c3"><span class="case">历史重仓：可口可乐（KO）、宝洁（PG）、沃尔玛（WMT）。</span><span class="dir">对应方向：具备强大品牌定价权、现金流极其稳定的日常必需消费品及折扣零售龙头。</span><span class="live"><span class="lbl">现在符合：</span><span class="tkr core" title="稳健底仓">KO</span><span class="tkr core" title="稳健底仓">PG</span><span class="tkr core" title="稳健底仓">COST</span></span></td></tr><tr class="more"><td colspan="3"><div class="st-more"><div class="st-rules"><div class="r-buy"><b>怎么买</b>等股息率高于它自己过去几年的平均、或市盈率回到历史均值以下时，分 2–3 批买；已经涨到 52 周新高的不追。</div><div class="r-exit"><b>何时换出</b>涨了 30–50%（林奇对稳定增长型的规则），或晴雨表转入 ② 牛市初期时，卖出一部分换成快速增长股。</div><div class="r-trap"><b>避坑</b>营收连续两年不增长、只靠涨价撑利润（销量在掉）的品牌；借钱回购、负债快速上升的公司。</div></div><div class="cand-wrap"><table class="cand"><thead><tr><th>候选（点代码看图）</th><th>股息率</th><th>派息率</th><th>PE</th><th>5 年 EPS 增速</th><th>ROE</th><th>Beta</th><th>距 200 日线</th></tr></thead><tbody><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3APEP&amp;interval=D" target="_blank" rel="noopener">PEP</a><span class="cn">PepsiCo Inc</span></td><td>4.4%</td><td>94%</td><td>17</td><td>3%</td><td>52%</td><td>0.30</td><td>-6.6%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ASYY&amp;interval=D" target="_blank" rel="noopener">SYY</a><span class="cn">Sysco Corp</span></td><td>2.8%</td><td>59%</td><td>21</td><td>29%</td><td>59%</td><td>0.62</td><td>-1.9%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AKO&amp;interval=D" target="_blank" rel="noopener">KO</a><span class="cn">Coca-Cola Co</span></td><td>2.3%</td><td>67%</td><td>28</td><td>11%</td><td>43%</td><td>0.23</td><td>+10.7%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ACCEP&amp;interval=D" target="_blank" rel="noopener">CCEP</a><span class="cn">Coca-Cola Europacific Partners</span></td><td>2.1%</td><td>48%</td><td>23</td><td>31%</td><td>25%</td><td>0.45</td><td>+13.1%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AABEV&amp;interval=D" target="_blank" rel="noopener">ABEV</a><span class="cn">Ambev SA ADR</span></td><td>6.4%</td><td class="bad" title="分红超过利润，要查是不是会计摊销压低了利润，还是分红不可持续">113% ⚠</td><td>14</td><td>5%</td><td>17%</td><td>0.60</td><td>-12.2%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AUL&amp;interval=D" target="_blank" rel="noopener">UL</a><span class="cn">Unilever plc ADR</span></td><td>3.2%</td><td>73%</td><td>22</td><td>3%</td><td>31%</td><td>0.39</td><td>+5.9%</td></tr></tbody></table></div><p class="cand-cap">全市场必需消费龙头里，按 5 年利润增长、ROE、股息率、低波动、低市盈率综合排序。Beta &lt; 1 = 波动比大盘小；派息率 = 分红 ÷ 利润，超过 100% 标 ⚠。</p></div></td></tr><tr><td class="c1"><span class="n">2.</span>刚需医疗与制药股</td><td class="c2"><b>人口与刚需驱动</b>治病吃药不能等大盘涨了再买，医疗需求具有极强的刚性，且大型药企通常拥有高毛利和稳定分红。</td><td class="c3"><span class="case">历史重仓：默沙东（MRK）、辉瑞（PFE）、礼来（LLY）。</span><span class="dir">对应方向：拥有专利壁垒、现金流充沛的成熟制药巨头及刚需医疗耗材公司。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-EXEL">EXEL</a><a class="tkr" href="#row-VEEV">VEEV</a><a class="tkr" href="#row-VMD">VMD</a><a class="tkr" href="#row-IRMD">IRMD</a><a class="tkr" href="#row-STE">STE</a><a class="tkr" href="#row-RMD">RMD</a><span class="tkr core" title="稳健底仓">JNJ</span></span></td></tr><tr class="more"><td colspan="3"><div class="st-more"><div class="st-rules"><div class="r-buy"><b>怎么买</b>优先选畅销产品多、研发管线丰富、不依赖单一药物的公司，分批买入。</div><div class="r-exit"><b>何时换出</b>估值回到 PEG &gt; 2，或晴雨表转入 ② 牛市初期时减仓，换回成长股。</div><div class="r-trap"><b>避坑</b>专利悬崖：核心药物 2–3 年内专利到期、又没有接班产品的；单一产品占营收一半以上的小药企，不算避风港。</div></div><div class="cand-wrap"><table class="cand"><thead><tr><th>候选（点代码看图）</th><th>股息率</th><th>派息率</th><th>PE</th><th>PEG</th><th>明年 EPS 增速</th><th>毛利率</th><th>Beta</th></tr></thead><tbody><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AABBV&amp;interval=D" target="_blank" rel="noopener">ABBV</a><span class="cn">Abbvie Inc</span></td><td>2.4%</td><td class="bad" title="分红超过利润，要查是不是会计摊销压低了利润，还是分红不可持续">282% ⚠</td><td>50</td><td>0.82</td><td>16%</td><td>74%</td><td>0.15</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ALLY&amp;interval=D" target="_blank" rel="noopener">LLY</a><span class="cn">Lilly(Eli) &amp; Co</span></td><td>0.5%</td><td>26%</td><td>45</td><td>0.79</td><td>43%</td><td>84%</td><td>0.39</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ARPRX&amp;interval=D" target="_blank" rel="noopener">RPRX</a><span class="cn">Royalty Pharma plc</span></td><td>1.5%</td><td>49%</td><td>45</td><td>1.13</td><td>9%</td><td>100%</td><td>0.34</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AAZN&amp;interval=D" target="_blank" rel="noopener">AZN</a><span class="cn">Astrazeneca plc</span></td><td>1.8%</td><td>47%</td><td>26</td><td>1.45</td><td>10%</td><td>74%</td><td>0.28</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ANVS&amp;interval=D" target="_blank" rel="noopener">NVS</a><span class="cn">Novartis AG ADR</span></td><td>2.9%</td><td>42%</td><td>29</td><td>2.17</td><td>11%</td><td>74%</td><td>0.40</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AREGN&amp;interval=D" target="_blank" rel="noopener">REGN</a><span class="cn">Regeneron Pharmaceuticals Inc</span></td><td>0.4%</td><td>8%</td><td>23</td><td>0.70</td><td>5%</td><td>83%</td><td>0.06</td></tr></tbody></table></div><p class="cand-cap">全市场市值 &gt;100 亿、毛利率 &gt;50%、净利率 &gt;10%、有分红的医疗公司里，按明年利润增速、毛利率、股息率、PEG、低波动综合排序。Beta &lt; 1 = 波动比大盘小；派息率 = 分红 ÷ 利润，超过 100% 标 ⚠。</p></div></td></tr><tr><td class="c1"><span class="n">3.</span>高股息公用事业与区域金融股</td><td class="c2"><b>以股息当“安全垫”</b>股价下跌时，股息率反而被动升高；只要公司盈利稳定、分红有保障，高股息会吸引长线资金托底。</td><td class="c3"><span class="case">历史重仓：区域性商业银行、储贷机构、电力与燃气公用事业公司。</span><span class="dir">对应方向：资产负债表干净、低市盈率、高分红覆盖率的公用事业及稳健型金融股。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-OPRA">OPRA</a><a class="tkr" href="#row-YMM">YMM</a><a class="tkr" href="#row-ATAT">ATAT</a><span class="tkr core" title="稳健底仓">JPM</span><span class="tkr core" title="稳健底仓">KO</span><span class="tkr core" title="稳健底仓">PG</span><span class="tkr core" title="稳健底仓">JNJ</span></span></td></tr><tr class="more"><td colspan="3"><div class="st-more"><div class="st-rules"><div class="r-buy"><b>怎么买</b>股息率 3–6%、派息率（分红 ÷ 利润）公用事业 &lt; 80%、银行 &lt; 60%，而且多年没有削减过分红。</div><div class="r-exit"><b>何时换出</b>利率明显上行时公用事业会承压（债券收益率变得更有吸引力）；股价涨到股息率低于自身历史均值时，换到别的品种。</div><div class="r-trap"><b>避坑</b>股息率 &gt; 8% 往往是“股息陷阱”：股价暴跌把股息率推高，接下来很可能削减分红。区域银行还要看商业地产贷款占比和存款是否在流失。</div></div><div class="cand-wrap"><table class="cand"><thead><tr><th>候选（点代码看图）</th><th>股息率</th><th>派息率</th><th>PE</th><th>Beta</th><th>距 200 日线</th><th>距 52 周高点</th></tr></thead><tbody><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AEIX&amp;interval=D" target="_blank" rel="noopener">EIX</a><span class="cn">Edison International</span><span class="cn">· Utilities - Regulated Electric</span></td><td>5.8%</td><td>29%</td><td>6</td><td>0.51</td><td>-9.8%</td><td>-25.7%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AEXC&amp;interval=D" target="_blank" rel="noopener">EXC</a><span class="cn">Exelon Corp</span><span class="cn">· Utilities - Regulated Electric</span></td><td>3.9%</td><td>58%</td><td>17</td><td>0.22</td><td>-4.4%</td><td>-13.9%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ANJR&amp;interval=D" target="_blank" rel="noopener">NJR</a><span class="cn">New Jersey Resources Corp</span><span class="cn">· Utilities - Regulated Gas</span></td><td>3.8%</td><td>53%</td><td>15</td><td>0.41</td><td>-2.4%</td><td>-11.7%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AOZK&amp;interval=D" target="_blank" rel="noopener">OZK</a><span class="cn">Bank OZK</span><span class="cn">· Banks - Regional</span></td><td>4.3%</td><td>28%</td><td>7</td><td>0.92</td><td>-9.5%</td><td>-17.9%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3APFS&amp;interval=D" target="_blank" rel="noopener">PFS</a><span class="cn">Provident Financial Services I</span><span class="cn">· Banks - Regional</span></td><td>5.0%</td><td>43%</td><td>8</td><td>0.84</td><td>-14.1%</td><td>-23.9%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ATOWN&amp;interval=D" target="_blank" rel="noopener">TOWN</a><span class="cn">Townebank Portsmouth VA</span><span class="cn">· Banks - Regional</span></td><td>5.6%</td><td>48%</td><td>8</td><td>0.76</td><td>-8.8%</td><td>-17.2%</td></tr></tbody></table></div><p class="cand-cap">美国公用事业（派息率 &lt;80%）和美国区域银行（派息率 &lt;60%）各取 3 只，已排除股息率 &gt;8% 的“股息陷阱”。Beta &lt; 1 = 波动比大盘小；派息率 = 分红 ÷ 利润，超过 100% 标 ⚠。</p></div></td></tr><tr><td class="c1"><span class="n">4.</span>被大盘错杀的“真成长股”（逆向捡便宜）</td><td class="c2"><b>趁泥沙俱下打折买入</b>大盘逼近 200 日线时，机构为了应付赎回往往会无差别抛售中小盘好股票，导致其 PEG 跌破 1。林奇会卖掉抗跌蓝筹，逆向吸纳这些基本面毫无损伤的成长股。</td><td class="c3"><span class="case">操作铁律：必须满足“营收与利润增速未减速 + 账面净现金充足（无债务危机）”，否则绝不抄底。</span><span class="dir">对应方向：程序自动核对：PEG &lt; 1、最近一季营收增速不低于 3 年平均的 80%、最近一季 EPS 增长、每股现金 &gt; 每股负债、股价已回调。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-P">P</a><a class="tkr" href="#row-OPRA">OPRA</a><a class="tkr" href="#row-AGYS">AGYS</a></span></td></tr><tr class="more"><td colspan="3"><div class="st-more"><div class="st-rules"><div class="r-buy"><b>怎么买</b>铁律逆风时不追突破，只分 3 批低吸：例如跌到 200 日线附近买第一批，再跌约 10% 买第二批，恐慌加剧（VIX &gt; 30）时买第三批；每只合计不超过总资金的 5%。</div><div class="r-exit"><b>何时换出</b>买入理由消失就卖：下一季财报营收增速明显放缓，或者开始借钱。不要因为股价继续跌就慌着卖。</div><div class="r-trap"><b>避坑</b>只是“便宜”、但增速已经在掉的公司（PEG 低是因为市场预期它会变差）；亏损、靠融资活着的小盘股。</div></div><div class="cand-wrap"><table class="cand"><thead><tr><th>候选（点代码看图）</th><th>PEG</th><th>最近季营收</th><th>3 年营收复合</th><th>每股净现金</th><th>距 52 周高点</th></tr></thead><tbody><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AP&amp;interval=D" target="_blank" rel="noopener">P</a><span class="cn">Everpure Inc</span></td><td>0.58</td><td>+51%</td><td>10%</td><td>$2.64</td><td>-33.0%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AOPRA&amp;interval=D" target="_blank" rel="noopener">OPRA</a><span class="cn">Opera Ltd</span></td><td>0.86</td><td>+20%</td><td>23%</td><td>$1.15</td><td>-35.3%</td></tr><tr><td><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AAGYS&amp;interval=D" target="_blank" rel="noopener">AGYS</a><span class="cn">Agilysys Inc</span></td><td>0.97</td><td>+18%</td><td>17%</td><td>$4.25</td><td>-10.8%</td></tr></tbody></table></div><p class="cand-cap">林奇名单里同时满足 PEG &lt;1、增速没放缓、净现金、已回调的公司。Beta &lt; 1 = 波动比大盘小；派息率 = 分红 ÷ 利润，超过 100% 标 ⚠。</p></div></td></tr></tbody></table></div><div class="spanel" id="sp-1" role="tabpanel" hidden><h3>熊市恐慌期的 4 张“捡便宜”清单</h3><p class="si">好公司和烂公司一起被抛售，是林奇眼里一生难得几次的打折季。分 3–4 批买，每批之间留出时间和价格空间。</p><table class="st-tbl"><thead><tr><th>股票类别</th><th>林奇的配置逻辑</th><th>历史典型案例与现实对应方向</th></tr></thead><tbody><tr><td class="c1"><span class="n">1.</span>被错杀的快速增长股（Fast Growers）</td><td class="c2"><b>最大的收益来自这里</b>基本面没变、只是跟着大盘被砍的成长股，PEG 会跌到 1 以下甚至 0.5。林奇说股灾是买入机会而不是灾难：只要公司本身没出问题，下跌只是打折。</td><td class="c3"><span class="case">1987 年股灾：林奇管理的麦哲伦基金一周内大跌，他事后反复强调，崩盘时应该买进被错杀的好公司，而不是跟着卖。</span><span class="dir">对应方向：名单里营收增速没放缓、手握净现金、PEG &lt; 1 的快速增长型公司。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-P">P</a><a class="tkr" href="#row-OPRA">OPRA</a><a class="tkr" href="#row-AGYS">AGYS</a></span></td></tr><tr><td class="c1"><span class="n">2.</span>平时嫌贵的行业龙头（稳定增长型打折）</td><td class="c2"><b>难得的好价格</b>可口可乐这类公司平时市盈率常年 20 倍以上，很少便宜。熊市把它们打到合理甚至低估的价位，是建长期底仓的窗口。</td><td class="c3"><span class="case">林奇书中稳定增长型的典型：可口可乐、宝洁、百时美施贵宝这类大而稳的公司，涨 30–50% 就可以换到另一只打折的同类股。</span><span class="dir">对应方向：稳健底仓名单里跌破 200 日线的龙头；高增长但平时 PE ≥30 的好公司。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-RDVT">RDVT</a><a class="tkr" href="#row-PAYS">PAYS</a><a class="tkr" href="#row-AGYS">AGYS</a><a class="tkr" href="#row-SN">SN</a><a class="tkr" href="#row-ANET">ANET</a><a class="tkr" href="#row-P">P</a><span class="tkr core" title="稳健底仓">MSFT</span><span class="tkr core" title="稳健底仓">COST</span><span class="tkr core" title="稳健底仓">V</span></span></td></tr><tr><td class="c1"><span class="n">3.</span>困境反转股（Turnarounds）</td><td class="c2"><b>活下来就是几倍</b>熊市会把陷入困境但有救的公司打到极低。一旦危机解除，回报往往最大；前提是现金和融资能撑过最坏的时候。</td><td class="c3"><span class="case">克莱斯勒：1980 年代初濒临破产，靠政府贷款担保活下来，林奇在 1982 年前后重仓，是他最成功的投资之一。</span><span class="dir">对应方向：问题可以修复（不是整个行业在消亡）、现金够撑 2 年以上的公司。仓位要小，程序无法自动判断，需要自己研究。</span><span class="live"><span class="none">需要自己研究，程序无法自动筛选</span></span></td></tr><tr><td class="c1"><span class="n">4.</span>资产隐蔽股（Asset Plays）</td><td class="c2"><b>股价低于家底</b>恐慌时市场只看情绪不看资产：股价可能跌到低于公司手里的现金、土地、品牌或子公司股权的价值。</td><td class="c3"><span class="case">林奇书中的资产型公司：手握大量土地、现金、专利或其他公司股权，但股价远低于这些资产价值。</span><span class="dir">对应方向：市值接近甚至低于净现金或账面价值、几乎没有负债的公司。程序无法自动判断，需要自己翻资产负债表。</span><span class="live"><span class="none">需要自己研究，程序无法自动筛选</span></span></td></tr></tbody></table></div><div class="spanel" id="sp-2" role="tabpanel" hidden><h3>牛市初期的 4 个进攻方向</h3><p class="si">经济数据刚见底、机构资金回流，市盈率普遍还低。这是业绩和估值一起涨的窗口，铁律转为顺风后，可以用突破 / EP 买点积极介入。</p><table class="st-tbl"><thead><tr><th>股票类别</th><th>林奇的配置逻辑</th><th>历史典型案例与现实对应方向</th></tr></thead><tbody><tr><td class="c1"><span class="n">1.</span>周期反转股（Cyclicals）</td><td class="c2"><b>PE 高时买，PE 低时卖</b>经济见底时周期股利润最差，市盈率看起来很高甚至亏损，这恰恰是买点；等利润创新高、市盈率变低时，往往已经接近顶部。</td><td class="c3"><span class="case">1982 年美国经济复苏前后，林奇大量买入福特、沃尔沃等汽车股，随复苏大涨。</span><span class="dir">对应方向：汽车、航空、化工、钢铁、半导体设备等行业里，库存消化完、订单开始回升的龙头。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-OGC">OGC</a><a class="tkr" href="#row-ASML">ASML</a></span></td></tr><tr><td class="c1"><span class="n">2.</span>中小市值快速增长股</td><td class="c2"><b>十倍股的诞生地</b>利润年增 20–50% 的小公司，在牛市初期同时享受业绩增长和估值修复（市盈率从低位回升），涨幅最大。</td><td class="c3"><span class="case">林奇书中的快速增长股：Taco Bell、La Quinta 汽车旅馆、Dunkin&#x27; Donuts 等，在复制扩张期涨了很多倍。</span><span class="dir">对应方向：名单里市值 &lt; 100 亿美元、利润年增 20% 以上的快速增长型公司。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-PAYS">PAYS</a><a class="tkr" href="#row-ATAT">ATAT</a><a class="tkr" href="#row-YMM">YMM</a><a class="tkr" href="#row-AGYS">AGYS</a><a class="tkr" href="#row-RDVT">RDVT</a><a class="tkr" href="#row-PCTY">PCTY</a></span></td></tr><tr><td class="c1"><span class="n">3.</span>利率敏感的金融股</td><td class="c2"><b>降息 + 信贷回暖先受益</b>复苏初期通常伴随降息和贷款需求回升，银行、储贷、房贷和券商最先受益；林奇偏爱低市盈率、经营保守的储贷机构。</td><td class="c3"><span class="case">房利美（Fannie Mae）是林奇 1980 年代最大的赢家之一；他也长期偏爱区域性储贷机构。</span><span class="dir">对应方向：资产质量好、市盈率低、分红稳定的区域银行、保险、券商。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-TW">TW</a><span class="tkr core" title="稳健底仓">JPM</span><span class="tkr core" title="稳健底仓">BRK-B</span><span class="tkr core" title="稳健底仓">V</span></span></td></tr><tr><td class="c1"><span class="n">4.</span>熊市里买入的困境反转股</td><td class="c2"><b>兑现最大涨幅</b>熊市里活下来的反转股，在复苏期营收回升、利润转正，股价涨幅通常最猛。这时要确认营收真的在回升，而不是只靠省成本。</td><td class="c3"><span class="case">克莱斯勒在 1982 年之后随着车市复苏和新车型成功，股价涨了很多倍。</span><span class="dir">对应方向：熊市里买入、现在营收和订单已经回升的公司：继续持有；营收仍下滑的，及时止损。</span><span class="live"><span class="none">需要自己研究，程序无法自动筛选</span></span></td></tr></tbody></table></div><div class="spanel" id="sp-3" role="tabpanel" hidden><h3>牛市中后期的 4 条换股纪律</h3><p class="si">业绩持续兑现、情绪乐观。不再大举新买，重点是卖掉涨透的、换成还没涨的，让组合一直保持“合理估值”。</p><table class="st-tbl"><thead><tr><th>股票类别</th><th>林奇的配置逻辑</th><th>历史典型案例与现实对应方向</th></tr></thead><tbody><tr><td class="c1"><span class="n">1.</span>稳定增长型：涨 30–50% 就换</td><td class="c2"><b>在同类股之间轮动</b>林奇对稳定增长型的规则：这类公司不会翻十倍，涨了 30–50% 就获利了结，换到基本面同样好、还没涨的同类公司，反复轮动。</td><td class="c3"><span class="case">林奇在书中描述过在多只稳定增长股之间轮换，每次赚一段，累积起来收益可观。</span><span class="dir">对应方向：稳健底仓 / 名单里涨幅大、市盈率明显高于自身历史水平的稳定增长股。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-DSGX">DSGX</a><a class="tkr" href="#row-KARO">KARO</a><a class="tkr" href="#row-FIGS">FIGS</a><a class="tkr" href="#row-MANH">MANH</a><a class="tkr" href="#row-GRMN">GRMN</a><a class="tkr" href="#row-RMD">RMD</a><span class="tkr core" title="稳健底仓">MSFT</span><span class="tkr core" title="稳健底仓">AAPL</span><span class="tkr core" title="稳健底仓">GOOGL</span><span class="tkr core" title="稳健底仓">V</span></span></td></tr><tr><td class="c1"><span class="n">2.</span>快速增长型：故事没变就拿着</td><td class="c2"><b>别拔鲜花浇杂草</b>林奇最反对的就是卖掉涨得好的、留下跌的。快速增长股只要扩张还在继续、增速没放缓，就继续持有；卖出信号是增速放缓、扩张饱和、PEG &gt; 1.5–2。</td><td class="c3"><span class="case">林奇持有 Taco Bell、La Quinta 等公司多年，直到它们的扩张故事讲完。</span><span class="dir">对应方向：名单里 PEG ≤ 1 且营收增速没放缓的公司：继续持有或加仓。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-P">P</a><a class="tkr" href="#row-PAYS">PAYS</a><a class="tkr" href="#row-OPRA">OPRA</a><a class="tkr" href="#row-ANET">ANET</a><a class="tkr" href="#row-MSFT">MSFT</a><a class="tkr" href="#row-AGYS">AGYS</a></span></td></tr><tr><td class="c1"><span class="n">3.</span>PEG &gt; 1.5 的老股票：卖掉换股</td><td class="c2"><b>估值透支就离场</b>当市盈率远高于增速（PEG &gt; 1.5），未来几年的增长已经被价格提前买走了。卖掉，把钱换到还没涨透、估值更合理的滞涨优质股上。</td><td class="c3"><span class="case">林奇的卖出原则：股价超过合理价值、或买入理由（“故事”）变了，就卖。</span><span class="dir">对应方向：名单里 PEG &gt; 1.5 的公司，是换股的“卖出”候选；PEG ≤ 1 的是“买入”候选。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-MANH">MANH</a><a class="tkr" href="#row-IRMD">IRMD</a><a class="tkr" href="#row-QLYS">QLYS</a><a class="tkr" href="#row-MNST">MNST</a><a class="tkr" href="#row-RDVT">RDVT</a><a class="tkr" href="#row-VEEV">VEEV</a></span></td></tr><tr><td class="c1"><span class="n">4.</span>周期股：利润最好时离场</td><td class="c2"><b>低 PE 是陷阱</b>周期股利润创新高、市盈率看起来最便宜的时候，往往就是周期顶部。林奇提醒这时候要卖，而不是被低市盈率吸引去买。</td><td class="c3"><span class="case">林奇多次提醒：汽车、钢铁等周期股在景气高点的低市盈率，是最常见的价值陷阱。</span><span class="dir">对应方向：名单里“周期型”标签的公司，利润已经创新高的逐步减仓。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-OGC">OGC</a><a class="tkr" href="#row-ASML">ASML</a></span></td></tr></tbody></table></div><div class="spanel" id="sp-4" role="tabpanel" hidden><h3>牛市狂热期的 4 步防守</h3><p class="si">林奇的“鸡尾酒会理论”：连不炒股的人都在给你推荐股票时，市场离顶部不远了。找不到合理估值的股票，就该收缩。</p><table class="st-tbl"><thead><tr><th>股票类别</th><th>林奇的配置逻辑</th><th>历史典型案例与现实对应方向</th></tr></thead><tbody><tr><td class="c1"><span class="n">1.</span>分批兑现高估值成长股</td><td class="c2"><b>PEG &gt; 2 就是在赌</b>估值泡沫化时，增长再快也撑不住价格。PEG 超过 2、人人都在讨论的股票，分批卖出锁定利润。</td><td class="c3"><span class="case">林奇“鸡尾酒会四阶段”的最后一段：派对上的人都来给你推荐股票，而且你还真想去买。</span><span class="dir">对应方向：名单里 PEG &gt; 2 的公司，优先分批兑现。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-MANH">MANH</a><a class="tkr" href="#row-IRMD">IRMD</a><a class="tkr" href="#row-QLYS">QLYS</a><a class="tkr" href="#row-MNST">MNST</a><a class="tkr" href="#row-RDVT">RDVT</a><a class="tkr" href="#row-VEEV">VEEV</a></span></td></tr><tr><td class="c1"><span class="n">2.</span>转向高股息蓝筹 / 缓慢增长型</td><td class="c2"><b>股息托底</b>增长慢但分红稳的公司，在泡沫破裂时跌得少，还有股息收入。林奇把这类叫“缓慢增长型”，主要用来防守和收息。</td><td class="c3"><span class="case">林奇书中的缓慢增长型：公用事业、大型成熟公司，买它们是为了股息。</span><span class="dir">对应方向：股息率 ≥ 3%、分红覆盖率高、负债低的公用事业、必需消费和稳健金融龙头。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-OPRA">OPRA</a><span class="tkr core" title="稳健底仓">JPM</span><span class="tkr core" title="稳健底仓">KO</span><span class="tkr core" title="稳健底仓">PG</span><span class="tkr core" title="稳健底仓">JNJ</span></span></td></tr><tr><td class="c1"><span class="n">3.</span>保留部分现金等待</td><td class="c2"><b>现金就是期权</b>找不到合理估值的股票时，不必硬买。现金在下一次调整或熊市恐慌时，就是捡便宜的弹药。</td><td class="c3"><span class="case">林奇对个人投资者的建议：找不到你觉得有吸引力的公司，就把钱放在银行，直到找到为止。</span><span class="dir">对应方向：把卖出所得放进高息货币基金或短期国债，等晴雨表回到调整期或 ① 熊市恐慌期再分批投入。</span><span class="live"><span class="none">需要自己研究，程序无法自动筛选</span></span></td></tr><tr><td class="c1"><span class="n">4.</span>只买“无聊”的低估公司</td><td class="c2"><b>被冷落的地方才有便宜货</b>狂热期资金都在追热门题材，被冷落的无聊行业反而还在合理价位。林奇最喜欢名字普通、业务无聊、华尔街不关注的公司。</td><td class="c3"><span class="case">林奇“完美股票”的特征第一条：名字听起来很无聊；业务也无聊，甚至让人倒胃口。</span><span class="dir">对应方向：市盈率低于大盘、增长稳定、分析师覆盖少的细分行业龙头（垃圾处理、殡葬、工业耗材之类）。名单里市盈率 ≤ 20 的可以先看。</span><span class="live"><span class="lbl">现在符合：</span><a class="tkr" href="#row-OPRA">OPRA</a><a class="tkr" href="#row-YMM">YMM</a><a class="tkr" href="#row-INTU">INTU</a></span></td></tr></tbody></table></div><p class="note">“现在符合”里蓝色代码在下方林奇名单中，点击跳到那一行；黑色代码来自主页面的稳健底仓。切换上面的标签可以提前看其他时期该怎么做。</p></div></section>
+<section class="card iron">
+<div class="lb-head"><h2>铁律 · 大盘在均线之上还是之下</h2><div class="lb-now">现在：<span class="lb-tag mixed">方向不一致 · 先等等</span></div></div>
+<p class="note" style="margin-top:0">把林奇选股和 Kullamägi 的图形突破结合起来用时，这条规则极其有效，而且不需要预测未来：只看标普 500 和纳指 100 当下在 20 / 50 日均线的哪一边。</p>
+<div class="ir-idx"><b>标普</b><span class="ck y">✓ 20 日线上方 +0.1%</span><span class="ck n">✗ 50 日线下方 -3.4%</span><span class="ck n">✗ 20 日线向下</span><span class="ck n">✗ 50 日线向下</span></div><div class="ir-idx"><b>纳指</b><span class="ck y">✓ 20 日线上方 +3.2%</span><span class="ck n">✗ 50 日线下方 -1.9%</span><span class="ck n">✗ 20 日线向下</span><span class="ck n">✗ 50 日线向下</span></div>
+<div class="ir-grid">
+  <div class="ir down">
+    <h3>📉 大盘处于下降趋势</h3>
+    <div class="cond">指数在 20 / 50 日均线下方，且均线向下</div>
+    <p>哪怕林奇名单里的股票再好，<b>也不要右侧追突破（Breakout）</b>：大盘环境不支持，大部分突破都会被大盘拖下来打止损。</p>
+    <p>要么空仓等待，要么只用<b>极小仓位</b>，在极度恐慌暴跌时<b>分批低吸</b>。</p>
+  </div>
+  <div class="ir up">
+    <h3>📈 大盘处于上升趋势</h3>
+    <div class="cond">指数站稳 20 / 50 日均线，且均线向上</div>
+    <p>大环境顺风：大胆用 Kullamägi 的<b>突破</b>和<b>财报跳空（EP）</b>买点，去介入林奇名单里的好公司。</p>
+    <p>好公司 + 好买点 + 好大盘，三者合一时胜率最高。</p>
+  </div>
+</div>
+<div class="ir-mixed">现在两边都不完全符合（均线方向还没统一）。等标普和纳指都明确站稳或跌破 20/50 日线再说；这期间最多用很小的仓位试探。</div>
+<p class="ir-foot">和晴雨表的关系：晴雨表告诉你“该买哪类公司”，铁律告诉你“现在能不能用追突破的方式买”。两者冲突时听铁律。例如晴雨表在 ① 熊市恐慌期让你捡便宜，但铁律是逆风，就只能分批低吸，不能追突破。</p>
+</section>
+
+<div class="intro">
+  <div class="card"><b>📈 持续成长</b>营收和利润一年比一年高，不是一两个季度的爆发。林奇最爱利润年增 20–50% 的“快速增长型”公司。</div>
+  <div class="card"><b>🏰 生意过硬</b>毛利率高且多年稳定、投入资本回报率高、自由现金流充沛、几乎不借钱。这些是“壁垒”在财报上留下的痕迹。</div>
+  <div class="card"><b>🏷 价格合理</b>用 PEG（市盈率 ÷ 增速）判断贵不贵：≈1 合理，&lt;1 便宜。再看机构是不是刚开始买，还没挤满。</div>
+</div>
+
+<div class="funnel"><span class="st"><b>259</b>Finviz 初筛（全美股）</span><span class="ar">→</span><span class="st"><b>256</b>年报数据齐全</span><span class="ar">→</span><span class="st"><b>186</b>营收连续 3 年增长</span><span class="ar">→</span><span class="st"><b>59</b>净利润为正、持续增长（3 年复合 ≥10%）</span><span class="ar">→</span><span class="st"><b>52</b>自由现金流连续 3 年为正</span><span class="ar">→</span><span class="st"><b>33</b>负债/权益 ≤ 0.5</span><span class="ar">→</span><span class="st"><b>29</b>存货没有比营收涨得快</span><span class="ar">→</span><span class="st last"><b>29</b>打分排序，取前 30</span></div>
+
+<div class="bar">
+  <h2>候选名单</h2>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <div class="sort" role="group" aria-label="排序">
+      <button type="button" data-k="score" aria-pressed="true">综合分</button>
+      <button type="button" data-k="growth" aria-pressed="false">利润增速</button>
+      <button type="button" data-k="peg" data-asc="1" aria-pressed="false">PEG 低</button>
+      <button type="button" data-k="inst" aria-pressed="false">机构建仓</button>
+    </div>
+    
+<div class="tip-wrap"><button type="button" class="btn tip-btn">ⓘ 林奇标准</button>
+<div class="tip" role="tooltip">
+  <h4>硬标准 · 全部满足才入选</h4>
+  <ul>
+    <li><b>营收</b>：5 年年均增长 &gt;10%，最近 3 个财年每年都比上一年高，最近一季同比 &gt;5%</li>
+    <li><b>利润</b>：每年都赚钱，最近一年增长，最多 1 年下滑，3 年复合增速 ≥ 10%；最近一季 EPS 同比为正</li>
+    <li><b>毛利率</b> &gt;40%：卖的东西有溢价，通常意味着品牌、技术或转换成本</li>
+    <li><b>现金流</b>：自由现金流连续 3 年为正，3 年合计 ≥ 净利润的 60%（利润是真金白银，不是账面数字）</li>
+    <li><b>负债</b>：负债/权益 ≤ 0.5。林奇：“没有负债的公司不会破产”</li>
+    <li><b>存货</b>：存货占营收 ≥5% 的公司，存货增速不能比营收快超过 10 个百分点。林奇说存货堆积是业绩变坏的前兆</li>
+    <li>市值 &gt; 3 亿美元</li>
+  </ul>
+  <h4>排序打分 · 满分 100</h4>
+  <ul>
+    <li>成长 30：营收、净利润 3 年复合增速，最近一季营收增速</li>
+    <li>质量/壁垒 25：毛利率高低和稳定性、ROIC（投入资本回报率）、营业利润率</li>
+    <li>现金流 15：自由现金流占营收比例、利润含金量</li>
+    <li>估值 15：PEG 越低越好。林奇：PEG ≈1 合理，&lt;1 便宜，&gt;2 贵</li>
+    <li>机构建仓 15：机构近 3 个月加仓、近 50 天上涨日成交量大于下跌日、站在向上的 200 日线上</li>
+  </ul>
+  <h4>机构建仓标签</h4>
+  <ul><li>4 个信号（机构 3 月加仓、加仓 &gt;2%、上涨日量/下跌日量 &gt;1.1、200 日线上方且向上）满足 3 个以上为“强”，2 个“有”，其余“弱”。林奇其实更喜欢机构还没发现的公司，所以“持股”低、但开始加仓的最理想</li></ul>
+</div></div>
+  </div>
+</div>
+<div class="card tblwrap">
+<table class="ly">
+<thead><tr>
+  <th>#</th><th>公司</th>
+  <th title="柱子是最近 4 个财年的营收；数字是年复合增速">营收</th>
+  <th title="净利润 3 年复合增速">净利润</th>
+  <th title="毛利率 = (营收 − 成本) ÷ 营收；“稳定”= 近 4 年波动 ≤10 个百分点">毛利率</th>
+  <th title="投入资本回报率：每投入 1 块钱一年赚回多少。&gt;20% 通常说明有护城河">ROIC</th>
+  <th title="最近一年自由现金流 ÷ 营收；下面是 3 年自由现金流 ÷ 净利润">自由现金流</th>
+  <th title="总负债 ÷ 股东权益，越低越安全">负债/权益</th>
+  <th title="PEG = 市盈率 ÷ 预期年增速。≈1 合理，&lt;1 便宜，&gt;2 贵">PE / PEG</th>
+  <th title="机构持股比例、近 3 个月变化、建仓迹象（鼠标移到数字上看依据）">机构</th>
+  <th></th>
+</tr></thead>
+<tbody><tr id="row-PAYS" data-score="82.22" data-growth="0.9441" data-peg="0.69" data-inst="409.900">
+<td class="rank">1</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3APAYS&amp;interval=D" target="_blank" rel="noopener">PaySign Inc</a><span class="tk">PAYS</span>
+  <span class="ind">科技 · Software - Infrastructure · $772M</span>
+  <span class="chip hot" title="利润年增 &gt;50%：可能是真爆发，也可能是前几年利润基数低（一次性亏损、减值）。林奇提醒这么快的增速很难长期维持，点“财务”看逐年利润">超高速</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="11.8" width="9" height="10.2" rx="1.5"/><rect x="12" y="9.3" width="9" height="12.7" rx="1.5"/><rect x="24" y="6.3" width="9" height="15.7" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>29%</b><span class="sub">年复合 · 最近季 +43%</span></td>
+<td data-l="净利润"><b class="good">94%</b><span class="sub">年复合 · 最近季 EPS +199%</span></td>
+<td data-l="毛利率"><b>54%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">29%</span><span class="sub">营业利润率 21%</span></td>
+<td data-l="自由现金流"><span class="good">54%</span><span class="sub">占营收 · 利润含金量 4.4×</span></td>
+<td data-l="负债/权益"><span class="good">0.08</span></td>
+<td data-l="PE / PEG">41<span class="sub">PEG <span class="good">0.69</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +9.9% · 近 50 日上涨日/下跌日成交量比 1.14 · 200 日线上方且向上">持股 58%<span class="sub">3 月 +9.9%</span><span class="acc 强">强</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3APAYS&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=PAYS" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-ANET" data-score="73.44" data-growth="0.3744" data-peg="0.87" data-inst="98.610">
+<td class="rank">2</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AANET&amp;interval=D" target="_blank" rel="noopener">Arista Networks Inc</a><span class="tk">ANET</span>
+  <span class="ind">科技 · Computer Hardware · $239.5B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="11.3" width="9" height="10.7" rx="1.5"/><rect x="12" y="7.7" width="9" height="14.3" rx="1.5"/><rect x="24" y="4.9" width="9" height="17.1" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>27%</b><span class="sub">年复合 · 最近季 +58%</span></td>
+<td data-l="净利润"><b class="good">37%</b><span class="sub">年复合 · 最近季 EPS +83%</span></td>
+<td data-l="毛利率"><b>63%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">29%</span><span class="sub">营业利润率 44%</span></td>
+<td data-l="自由现金流"><span class="good">47%</span><span class="sub">占营收 · 利润含金量 1.2×</span></td>
+<td data-l="负债/权益"><span class="good">0.00</span></td>
+<td data-l="PE / PEG">51<span class="sub">PEG <span class="good">0.87</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -1.4% · 近 50 日上涨日/下跌日成交量比 1.08 · 200 日线上方且向上">持股 74%<span class="sub">3 月 -1.4%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AANET&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=ANET" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-ATAT" data-score="70.04" data-growth="1.5471" data-peg="0.73" data-inst="301.750">
+<td class="rank">3</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AATAT&amp;interval=D" target="_blank" rel="noopener">Atour Lifestyle Holdings Ltd ADR</a><span class="tk">ATAT</span>
+  <span class="ind">可选消费 · Lodging · $5.8B</span>
+  <span class="chip hot" title="利润年增 &gt;50%：可能是真爆发，也可能是前几年利润基数低（一次性亏损、减值）。林奇提醒这么快的增速很难长期维持，点“财务”看逐年利润">超高速</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="16.9" width="9" height="5.1" rx="1.5"/><rect x="12" y="11.5" width="9" height="10.5" rx="1.5"/><rect x="24" y="5.7" width="9" height="16.3" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>63%</b><span class="sub">年复合 · 最近季 +39%</span></td>
+<td data-l="净利润"><b class="good">155%</b><span class="sub">年复合 · 最近季 EPS +3%</span></td>
+<td data-l="毛利率"><b>43%</b><br></td>
+<td data-l="ROIC"><span class="good">41%</span><span class="sub">营业利润率 20%</span></td>
+<td data-l="自由现金流"><span class="good">19%</span><span class="sub">占营收 · 利润含金量 1.5×</span></td>
+<td data-l="负债/权益"><span class="warn">0.31</span></td>
+<td data-l="PE / PEG">20<span class="sub">PEG <span class="good">0.73</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +1.8% · 近 50 日上涨日/下跌日成交量比 1.22 · 200 日线上方且向上">持股 72%<span class="sub">3 月 +1.8%</span><span class="acc 强">强</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AATAT&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=ATAT" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-TW" data-score="68.07" data-growth="0.3799" data-peg="1.69" data-inst="197.700">
+<td class="rank">4</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ATW&amp;interval=D" target="_blank" rel="noopener">Tradeweb Markets Inc</a><span class="tk">TW</span>
+  <span class="ind">金融 · Capital Markets · $29.5B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="9.3" width="9" height="12.7" rx="1.5"/><rect x="12" y="7.7" width="9" height="14.3" rx="1.5"/><rect x="24" y="3.5" width="9" height="18.5" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>20%</b><span class="sub">年复合 · 最近季 +15%</span></td>
+<td data-l="净利润"><b class="good">38%</b><span class="sub">年复合 · 最近季 EPS +8%</span></td>
+<td data-l="毛利率"><b>89%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="warn">13%</span><span class="sub">营业利润率 44%</span></td>
+<td data-l="自由现金流"><span class="good">52%</span><span class="sub">占营收 · 利润含金量 1.5×</span></td>
+<td data-l="负债/权益"><span class="good">0.02</span></td>
+<td data-l="PE / PEG">30<span class="sub">PEG <span class="bad">1.69</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -2.3% · 近 50 日上涨日/下跌日成交量比 2.12 · 200 日线上方且向上">持股 56%<span class="sub">3 月 -2.3%</span><span class="acc 有">有</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ATW&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=TW" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-EXEL" data-score="65.99" data-growth="0.6253" data-peg="0.84" data-inst="195.340">
+<td class="rank">5</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AEXEL&amp;interval=D" target="_blank" rel="noopener">Exelixis Inc</a><span class="tk">EXEL</span>
+  <span class="ind">医疗保健 · Biotechnology · $16.5B</span>
+  <span class="chip hot" title="利润年增 &gt;50%：可能是真爆发，也可能是前几年利润基数低（一次性亏损、减值）。林奇提醒这么快的增速很难长期维持，点“财务”看逐年利润">超高速</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="6.7" width="9" height="15.3" rx="1.5"/><rect x="12" y="4.6" width="9" height="17.4" rx="1.5"/><rect x="24" y="1.4" width="9" height="20.6" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>13%</b><span class="sub">年复合 · 最近季 +10%</span></td>
+<td data-l="净利润"><b class="good">63%</b><span class="sub">年复合 · 最近季 EPS +23%</span></td>
+<td data-l="毛利率"><b>96%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">44%</span><span class="sub">营业利润率 40%</span></td>
+<td data-l="自由现金流"><span class="good">36%</span><span class="sub">占营收 · 利润含金量 1.1×</span></td>
+<td data-l="负债/权益"><span class="good">0.09</span></td>
+<td data-l="PE / PEG">20<span class="sub">PEG <span class="good">0.84</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -4.7% · 近 50 日上涨日/下跌日成交量比 1.44 · 200 日线上方且向上">持股 104%<span class="sub">3 月 -4.7%</span><span class="acc 有">有</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AEXEL&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=EXEL" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-OGC" data-score="65.26" data-growth="0.6800" data-peg="0.56" data-inst="101.590">
+<td class="rank">6</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AOGC&amp;interval=D" target="_blank" rel="noopener">OceanaGold Corp</a><span class="tk">OGC</span>
+  <span class="ind">原材料 · Gold · $5.5B</span>
+  <span class="chip hot" title="利润跟着商品价格或行业周期走，不是靠壁垒。林奇提醒：周期股在利润最好、PE 最低的时候往往已经接近顶部，要看周期位置，不能只看增长">周期型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="10.8" width="9" height="11.2" rx="1.5"/><rect x="12" y="10.1" width="9" height="11.9" rx="1.5"/><rect x="24" y="7.0" width="9" height="15.0" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>25%</b><span class="sub">年复合 · 最近季 +46%</span></td>
+<td data-l="净利润"><b class="good">68%</b><span class="sub">年复合 · 最近季 EPS +136%</span></td>
+<td data-l="毛利率"><b>53%</b><br></td>
+<td data-l="ROIC"><span class="good">36%</span><span class="sub">营业利润率 46%</span></td>
+<td data-l="自由现金流"><span class="good">29%</span><span class="sub">占营收 · 利润含金量 0.9×</span></td>
+<td data-l="负债/权益"><span class="good">0.02</span></td>
+<td data-l="PE / PEG">6<span class="sub">PEG <span class="good">0.56</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +1.6% · 近 50 日上涨日/下跌日成交量比 0.79 · 200 日线下方">持股 82%<span class="sub">3 月 +1.6%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AOGC&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=OGC" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-YMM" data-score="63.38" data-growth="1.2130" data-peg="0.73" data-inst="201.060">
+<td class="rank">7</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AYMM&amp;interval=D" target="_blank" rel="noopener">Full Truck Alliance Co Ltd ADR</a><span class="tk">YMM</span>
+  <span class="ind">科技 · Software - Application · $8.9B</span>
+  <span class="chip hot" title="利润年增 &gt;50%：可能是真爆发，也可能是前几年利润基数低（一次性亏损、减值）。林奇提醒这么快的增速很难长期维持，点“财务”看逐年利润">超高速</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="10.1" width="9" height="11.9" rx="1.5"/><rect x="12" y="7.1" width="9" height="14.9" rx="1.5"/><rect x="24" y="2.2" width="9" height="19.8" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>23%</b><span class="sub">年复合 · 最近季 +13%</span></td>
+<td data-l="净利润"><b class="good">121%</b><span class="sub">年复合 · 最近季 EPS +73%</span></td>
+<td data-l="毛利率"><b>71%</b><br></td>
+<td data-l="ROIC"><span class="bad">11%</span><span class="sub">营业利润率 39%</span></td>
+<td data-l="自由现金流"><span class="good">36%</span><span class="sub">占营收 · 利润含金量 1.0×</span></td>
+<td data-l="负债/权益"><span class="good">0.00</span></td>
+<td data-l="PE / PEG">15<span class="sub">PEG <span class="good">0.73</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +1.1% · 近 50 日上涨日/下跌日成交量比 1.37 · 200 日线上方">持股 76%<span class="sub">3 月 +1.1%</span><span class="acc 有">有</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AYMM&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=YMM" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-P" data-score="61.65" data-growth="0.3707" data-peg="0.58" data-inst="300.550">
+<td class="rank">8</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AP&amp;interval=D" target="_blank" rel="noopener">Everpure Inc</a><span class="tk">P</span>
+  <span class="ind">科技 · Computer Hardware · $35.2B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="5.5" width="9" height="16.5" rx="1.5"/><rect x="12" y="5.0" width="9" height="17.0" rx="1.5"/><rect x="24" y="3.0" width="9" height="19.0" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>10%</b><span class="sub">年复合 · 最近季 +51%</span></td>
+<td data-l="净利润"><b class="good">37%</b><span class="sub">年复合 · 最近季 EPS +81%</span></td>
+<td data-l="毛利率"><b>69%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="warn">16%</span><span class="sub">营业利润率 7%</span></td>
+<td data-l="自由现金流"><span class="good">17%</span><span class="sub">占营收 · 利润含金量 4.6×</span></td>
+<td data-l="负债/权益"><span class="good">0.15</span></td>
+<td data-l="PE / PEG">122<span class="sub">PEG <span class="good">0.58</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +0.5% · 近 50 日上涨日/下跌日成交量比 1.13 · 200 日线上方且向上">持股 87%<span class="sub">3 月 +0.5%</span><span class="acc 强">强</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AP&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=P" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-AGYS" data-score="57.37" data-growth="0.4492" data-peg="0.97" data-inst="197.890">
+<td class="rank">9</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AAGYS&amp;interval=D" target="_blank" rel="noopener">Agilysys Inc</a><span class="tk">AGYS</span>
+  <span class="ind">科技 · Software - Application · $3.1B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="8.4" width="9" height="13.6" rx="1.5"/><rect x="12" y="5.6" width="9" height="16.4" rx="1.5"/><rect x="24" y="3.0" width="9" height="19.0" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>17%</b><span class="sub">年复合 · 最近季 +18%</span></td>
+<td data-l="净利润"><b class="good">45%</b><span class="sub">年复合 · 最近季 EPS +12%</span></td>
+<td data-l="毛利率"><b>61%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="bad">12%</span><span class="sub">营业利润率 13%</span></td>
+<td data-l="自由现金流"><span class="good">21%</span><span class="sub">占营收 · 利润含金量 1.1×</span></td>
+<td data-l="负债/权益"><span class="good">0.05</span></td>
+<td data-l="PE / PEG">71<span class="sub">PEG <span class="good">0.97</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -2.1% · 近 50 日上涨日/下跌日成交量比 1.49 · 200 日线上方且向上">持股 104%<span class="sub">3 月 -2.1%</span><span class="acc 有">有</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AAGYS&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=AGYS" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-RDVT" data-score="57.29" data-growth="1.7743" data-peg="2.09" data-inst="315.720">
+<td class="rank">10</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ARDVT&amp;interval=D" target="_blank" rel="noopener">Red Violet Inc</a><span class="tk">RDVT</span>
+  <span class="ind">科技 · Software - Application · $1.1B</span>
+  <span class="chip hot" title="利润年增 &gt;50%：可能是真爆发，也可能是前几年利润基数低（一次性亏损、减值）。林奇提醒这么快的增速很难长期维持，点“财务”看逐年利润">超高速</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="9.0" width="9" height="13.0" rx="1.5"/><rect x="12" y="7.3" width="9" height="14.7" rx="1.5"/><rect x="24" y="3.7" width="9" height="18.3" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>19%</b><span class="sub">年复合 · 最近季 +20%</span></td>
+<td data-l="净利润"><b class="good">177%</b><span class="sub">年复合 · 最近季 EPS +20%</span></td>
+<td data-l="毛利率"><b>74%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="bad">8%</span><span class="sub">营业利润率 18%</span></td>
+<td data-l="自由现金流"><span class="good">20%</span><span class="sub">占营收 · 利润含金量 1.1×</span></td>
+<td data-l="负债/权益"><span class="good">0.01</span></td>
+<td data-l="PE / PEG">56<span class="sub">PEG <span class="bad">2.09</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +15.7% · 近 50 日上涨日/下跌日成交量比 0.78 · 200 日线上方且向上">持股 74%<span class="sub">3 月 +15.7%</span><span class="acc 强">强</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ARDVT&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=RDVT" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-ASML" data-score="56.55" data-growth="0.1955" data-peg="0.5" data-inst="-3.820">
+<td class="rank">11</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AASML&amp;interval=D" target="_blank" rel="noopener">ASML Holding NV</a><span class="tk">ASML</span>
+  <span class="ind">科技 · Semiconductor Equipment &amp; Materials · $506.1B</span>
+  <span class="chip hot" title="利润跟着商品价格或行业周期走，不是靠壁垒。林奇提醒：周期股在利润最好、PE 最低的时候往往已经接近顶部，要看周期位置，不能只看增长">周期型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="7.7" width="9" height="14.3" rx="1.5"/><rect x="12" y="3.4" width="9" height="18.6" rx="1.5"/><rect x="24" y="3.0" width="9" height="19.0" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>16%</b><span class="sub">年复合 · 最近季 +53%</span></td>
+<td data-l="净利润"><b class="warn">20%</b><span class="sub">年复合 · 最近季 EPS +132%</span></td>
+<td data-l="毛利率"><b>54%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">57%</span><span class="sub">营业利润率 39%</span></td>
+<td data-l="自由现金流"><span class="good">34%</span><span class="sub">占营收 · 利润含金量 0.9×</span></td>
+<td data-l="负债/权益"><span class="good">0.09</span></td>
+<td data-l="PE / PEG">32<span class="sub">PEG <span class="good">0.50</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -3.8% · 近 50 日上涨日/下跌日成交量比 0.60 · 200 日线下方">持股 19%<span class="sub">3 月 -3.8%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AASML&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=ASML" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-PCTY" data-score="55.16" data-growth="0.2419" data-peg="1.66" data-inst="198.670">
+<td class="rank">12</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3APCTY&amp;interval=D" target="_blank" rel="noopener">Paylocity Holding Corp</a><span class="tk">PCTY</span>
+  <span class="ind">科技 · Software - Application · $9.4B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="7.4" width="9" height="14.6" rx="1.5"/><rect x="12" y="4.6" width="9" height="17.4" rx="1.5"/><rect x="24" y="2.2" width="9" height="19.8" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>15%</b><span class="sub">年复合 · 最近季 +11%</span></td>
+<td data-l="净利润"><b class="good">24%</b><span class="sub">年复合 · 最近季 EPS +25%</span></td>
+<td data-l="毛利率"><b>68%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">21%</span><span class="sub">营业利润率 22%</span></td>
+<td data-l="自由现金流"><span class="good">24%</span><span class="sub">占营收 · 利润含金量 1.5×</span></td>
+<td data-l="负债/权益"><span class="good">0.16</span></td>
+<td data-l="PE / PEG">35<span class="sub">PEG <span class="bad">1.66</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -1.3% · 近 50 日上涨日/下跌日成交量比 1.28 · 200 日线上方且向上">持股 89%<span class="sub">3 月 -1.3%</span><span class="acc 有">有</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3APCTY&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=PCTY" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-MSFT" data-score="53.80" data-growth="0.2272" data-peg="0.93" data-inst="100.590">
+<td class="rank">13</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AMSFT&amp;interval=D" target="_blank" rel="noopener">Microsoft Corp</a><span class="tk">MSFT</span>
+  <span class="ind">科技 · Software - Infrastructure · $3.27T</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="8.0" width="9" height="14.0" rx="1.5"/><rect x="12" y="5.7" width="9" height="16.3" rx="1.5"/><rect x="24" y="3.3" width="9" height="18.7" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>16%</b><span class="sub">年复合 · 最近季 +19%</span></td>
+<td data-l="净利润"><b class="good">23%</b><span class="sub">年复合 · 最近季 EPS +32%</span></td>
+<td data-l="毛利率"><b>68%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">24%</span><span class="sub">营业利润率 47%</span></td>
+<td data-l="自由现金流"><span class="good">20%</span><span class="sub">占营收 · 利润含金量 0.7×</span></td>
+<td data-l="负债/权益"><span class="warn">0.28</span></td>
+<td data-l="PE / PEG">23<span class="sub">PEG <span class="good">0.93</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +0.6% · 近 50 日上涨日/下跌日成交量比 0.71 · 200 日线下方">持股 78%<span class="sub">3 月 +0.6%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AMSFT&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=MSFT" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-QLYS" data-score="53.75" data-growth="0.2246" data-peg="2.72" data-inst="199.480">
+<td class="rank">14</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AQLYS&amp;interval=D" target="_blank" rel="noopener">Qualys Inc</a><span class="tk">QLYS</span>
+  <span class="ind">科技 · Software - Infrastructure · $8.1B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="5.9" width="9" height="16.1" rx="1.5"/><rect x="12" y="3.8" width="9" height="18.2" rx="1.5"/><rect x="24" y="2.0" width="9" height="20.0" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>11%</b><span class="sub">年复合 · 最近季 +11%</span></td>
+<td data-l="净利润"><b class="good">22%</b><span class="sub">年复合 · 最近季 EPS +17%</span></td>
+<td data-l="毛利率"><b>84%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">31%</span><span class="sub">营业利润率 35%</span></td>
+<td data-l="自由现金流"><span class="good">45%</span><span class="sub">占营收 · 利润含金量 1.5×</span></td>
+<td data-l="负债/权益"><span class="good">0.08</span></td>
+<td data-l="PE / PEG">39<span class="sub">PEG <span class="bad">2.72</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -0.5% · 近 50 日上涨日/下跌日成交量比 1.28 · 200 日线上方且向上">持股 107%<span class="sub">3 月 -0.5%</span><span class="acc 有">有</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AQLYS&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=QLYS" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-DSGX" data-score="53.61" data-growth="0.1701" data-peg="1.98" data-inst="406.060">
+<td class="rank">15</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ADSGX&amp;interval=D" target="_blank" rel="noopener">Descartes Systems Group Inc</a><span class="tk">DSGX</span>
+  <span class="ind">科技 · Software - Application · $7.5B</span>
+  <span class="chip stal" title="利润年增 10–20%，大而稳，跌下来时是好的防守仓位">稳定增长型</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="7.3" width="9" height="14.7" rx="1.5"/><rect x="12" y="4.7" width="9" height="17.3" rx="1.5"/><rect x="24" y="2.4" width="9" height="19.6" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>14%</b><span class="sub">年复合 · 最近季 +16%</span></td>
+<td data-l="净利润"><b class="warn">17%</b><span class="sub">年复合 · 最近季 EPS +15%</span></td>
+<td data-l="毛利率"><b>68%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="bad">11%</span><span class="sub">营业利润率 32%</span></td>
+<td data-l="自由现金流"><span class="good">36%</span><span class="sub">占营收 · 利润含金量 1.6×</span></td>
+<td data-l="负债/权益"><span class="good">0.01</span></td>
+<td data-l="PE / PEG">39<span class="sub">PEG <span class="bad">1.98</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +6.1% · 近 50 日上涨日/下跌日成交量比 1.36 · 200 日线上方且向上">持股 90%<span class="sub">3 月 +6.1%</span><span class="acc 强">强</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ADSGX&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=DSGX" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-INTU" data-score="52.48" data-growth="0.2419" data-peg="1.93" data-inst="96.240">
+<td class="rank">16</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AINTU&amp;interval=D" target="_blank" rel="noopener">Intuit Inc</a><span class="tk">INTU</span>
+  <span class="ind">科技 · Software - Application · $73.1B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="7.3" width="9" height="14.7" rx="1.5"/><rect x="12" y="5.3" width="9" height="16.7" rx="1.5"/><rect x="24" y="2.7" width="9" height="19.3" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>14%</b><span class="sub">年复合 · 最近季 +12%</span></td>
+<td data-l="净利润"><b class="good">24%</b><span class="sub">年复合 · 最近季 EPS +63%</span></td>
+<td data-l="毛利率"><b>78%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="warn">19%</span><span class="sub">营业利润率 30%</span></td>
+<td data-l="自由现金流"><span class="good">40%</span><span class="sub">占营收 · 利润含金量 1.7×</span></td>
+<td data-l="负债/权益"><span class="warn">0.42</span></td>
+<td data-l="PE / PEG">16<span class="sub">PEG <span class="bad">1.93</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -3.8% · 近 50 日上涨日/下跌日成交量比 1.10 · 200 日线下方">持股 92%<span class="sub">3 月 -3.8%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AINTU&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=INTU" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-SN" data-score="50.69" data-growth="0.4452" data-peg="1.56" data-inst="402.030">
+<td class="rank">17</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ASN&amp;interval=D" target="_blank" rel="noopener">SharkNinja Inc</a><span class="tk">SN</span>
+  <span class="ind">可选消费 · Furnishings, Fixtures &amp; Appliances · $34.0B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="9.2" width="9" height="12.8" rx="1.5"/><rect x="12" y="7.4" width="9" height="14.6" rx="1.5"/><rect x="24" y="3.0" width="9" height="19.0" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>20%</b><span class="sub">年复合 · 最近季 +21%</span></td>
+<td data-l="净利润"><b class="good">45%</b><span class="sub">年复合 · 最近季 EPS +80%</span></td>
+<td data-l="毛利率"><b>51%</b><br></td>
+<td data-l="ROIC"><span class="good">21%</span><span class="sub">营业利润率 16%</span></td>
+<td data-l="自由现金流"><span class="bad">7%</span><span class="sub">占营收 · 利润含金量 0.7×</span></td>
+<td data-l="负债/权益"><span class="warn">0.29</span></td>
+<td data-l="PE / PEG">40<span class="sub">PEG <span class="bad">1.56</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +2.0% · 近 50 日上涨日/下跌日成交量比 1.78 · 200 日线上方且向上">持股 68%<span class="sub">3 月 +2.0%</span><span class="acc 强">强</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ASN&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=SN" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-KARO" data-score="50.47" data-growth="0.1851" data-peg="" data-inst="310.920">
+<td class="rank">18</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AKARO&amp;interval=D" target="_blank" rel="noopener">Karooooo Ltd</a><span class="tk">KARO</span>
+  <span class="ind">科技 · Software - Application · $1.8B</span>
+  <span class="chip stal" title="利润年增 10–20%，大而稳，跌下来时是好的防守仓位">稳定增长型</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="7.9" width="9" height="14.1" rx="1.5"/><rect x="12" y="5.1" width="9" height="16.9" rx="1.5"/><rect x="24" y="3.7" width="9" height="18.3" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>16%</b><span class="sub">年复合 · 最近季 +33%</span></td>
+<td data-l="净利润"><b class="warn">19%</b><span class="sub">年复合 · 最近季 EPS +28%</span></td>
+<td data-l="毛利率"><b>67%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">29%</span><span class="sub">营业利润率 25%</span></td>
+<td data-l="自由现金流"><span class="warn">14%</span><span class="sub">占营收 · 利润含金量 0.6×</span></td>
+<td data-l="负债/权益"><span class="warn">0.46</span></td>
+<td data-l="PE / PEG">28<span class="sub">PEG —</span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +10.9% · 近 50 日上涨日/下跌日成交量比 0.99 · 200 日线上方且向上">持股 18%<span class="sub">3 月 +10.9%</span><span class="acc 强">强</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AKARO&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=KARO" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-VEEV" data-score="50.02" data-growth="0.2306" data-peg="2.09" data-inst="96.730">
+<td class="rank">19</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AVEEV&amp;interval=D" target="_blank" rel="noopener">Veeva Systems Inc</a><span class="tk">VEEV</span>
+  <span class="ind">医疗保健 · Health Information Services · $43.3B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="7.2" width="9" height="14.8" rx="1.5"/><rect x="12" y="5.7" width="9" height="16.3" rx="1.5"/><rect x="24" y="3.1" width="9" height="18.9" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>14%</b><span class="sub">年复合 · 最近季 +18%</span></td>
+<td data-l="净利润"><b class="good">23%</b><span class="sub">年复合 · 最近季 EPS +30%</span></td>
+<td data-l="毛利率"><b>75%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="warn">13%</span><span class="sub">营业利润率 30%</span></td>
+<td data-l="自由现金流"><span class="good">44%</span><span class="sub">占营收 · 利润含金量 1.6×</span></td>
+<td data-l="负债/权益"><span class="good">0.02</span></td>
+<td data-l="PE / PEG">41<span class="sub">PEG <span class="bad">2.09</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -3.3% · 近 50 日上涨日/下跌日成交量比 0.87 · 200 日线上方且向上">持股 89%<span class="sub">3 月 -3.3%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AVEEV&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=VEEV" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-VMD" data-score="48.69" data-growth="0.3389" data-peg="0.99" data-inst="305.510">
+<td class="rank">20</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AVMD&amp;interval=D" target="_blank" rel="noopener">Viemed Healthcare Inc</a><span class="tk">VMD</span>
+  <span class="ind">医疗保健 · Medical Devices · $345M</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="10.7" width="9" height="11.3" rx="1.5"/><rect x="12" y="7.1" width="9" height="14.9" rx="1.5"/><rect x="24" y="3.7" width="9" height="18.3" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>25%</b><span class="sub">年复合 · 最近季 +12%</span></td>
+<td data-l="净利润"><b class="good">34%</b><span class="sub">年复合 · 最近季 EPS +30%</span></td>
+<td data-l="毛利率"><b>57%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="bad">10%</span><span class="sub">营业利润率 8%</span></td>
+<td data-l="自由现金流"><span class="bad">4%</span><span class="sub">占营收 · 利润含金量 0.9×</span></td>
+<td data-l="负债/权益"><span class="good">0.06</span></td>
+<td data-l="PE / PEG">23<span class="sub">PEG <span class="good">0.99</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +5.5% · 近 50 日上涨日/下跌日成交量比 1.20 · 200 日线下方">持股 72%<span class="sub">3 月 +5.5%</span><span class="acc 强">强</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AVMD&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=VMD" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-FIGS" data-score="46.43" data-growth="0.1736" data-peg="1.47" data-inst="300.390">
+<td class="rank">21</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AFIGS&amp;interval=D" target="_blank" rel="noopener">Figs Inc</a><span class="tk">FIGS</span>
+  <span class="ind">可选消费 · Apparel Manufacturing · $3.6B</span>
+  <span class="chip stal" title="利润年增 10–20%，大而稳，跌下来时是好的防守仓位">稳定增长型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="4.4" width="9" height="17.6" rx="1.5"/><rect x="12" y="3.0" width="9" height="19.0" rx="1.5"/><rect x="24" y="2.6" width="9" height="19.4" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>8%</b><span class="sub">年复合 · 最近季 +26%</span></td>
+<td data-l="净利润"><b class="warn">17%</b><span class="sub">年复合 · 最近季 EPS +107%</span></td>
+<td data-l="毛利率"><b>67%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="warn">14%</span><span class="sub">营业利润率 11%</span></td>
+<td data-l="自由现金流"><span class="warn">8%</span><span class="sub">占营收 · 利润含金量 3.4×</span></td>
+<td data-l="负债/权益"><span class="good">0.15</span></td>
+<td data-l="PE / PEG">59<span class="sub">PEG <span class="warn">1.47</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +0.4% · 近 50 日上涨日/下跌日成交量比 1.44 · 200 日线上方且向上">持股 96%<span class="sub">3 月 +0.4%</span><span class="acc 强">强</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AFIGS&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=FIGS" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-OPRA" data-score="44.77" data-growth="0.9312" data-peg="0.86" data-inst="-1.720">
+<td class="rank">22</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AOPRA&amp;interval=D" target="_blank" rel="noopener">Opera Ltd</a><span class="tk">OPRA</span>
+  <span class="ind">通信服务 · Internet Content &amp; Information · $1.1B</span>
+  <span class="chip hot" title="利润年增 &gt;50%：可能是真爆发，也可能是前几年利润基数低（一次性亏损、减值）。林奇提醒这么快的增速很难长期维持，点“财务”看逐年利润">超高速</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="10.2" width="9" height="11.8" rx="1.5"/><rect x="12" y="7.8" width="9" height="14.2" rx="1.5"/><rect x="24" y="4.8" width="9" height="17.2" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>23%</b><span class="sub">年复合 · 最近季 +20%</span></td>
+<td data-l="净利润"><b class="good">93%</b><span class="sub">年复合 · 最近季 EPS +49%</span></td>
+<td data-l="毛利率"><b>43%</b><br></td>
+<td data-l="ROIC"><span class="warn">14%</span><span class="sub">营业利润率 17%</span></td>
+<td data-l="自由现金流"><span class="good">17%</span><span class="sub">占营收 · 利润含金量 0.7×</span></td>
+<td data-l="负债/权益"><span class="good">0.01</span></td>
+<td data-l="PE / PEG">9<span class="sub">PEG <span class="good">0.86</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -1.7% · 近 50 日上涨日/下跌日成交量比 0.64 · 200 日线下方">持股 17%<span class="sub">3 月 -1.7%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AOPRA&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=OPRA" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-MANH" data-score="42.60" data-growth="0.1948" data-peg="3.59" data-inst="195.330">
+<td class="rank">23</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AMANH&amp;interval=D" target="_blank" rel="noopener">Manhattan Associates Inc</a><span class="tk">MANH</span>
+  <span class="ind">科技 · Software - Application · $14.2B</span>
+  <span class="chip stal" title="利润年增 10–20%，大而稳，跌下来时是好的防守仓位">稳定增长型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="6.4" width="9" height="15.6" rx="1.5"/><rect x="12" y="3.1" width="9" height="18.9" rx="1.5"/><rect x="24" y="0.8" width="9" height="21.2" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>12%</b><span class="sub">年复合 · 最近季 +11%</span></td>
+<td data-l="净利润"><b class="warn">19%</b><span class="sub">年复合 · 最近季 EPS +9%</span></td>
+<td data-l="毛利率"><b>55%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">84%</span><span class="sub">营业利润率 25%</span></td>
+<td data-l="自由现金流"><span class="good">35%</span><span class="sub">占营收 · 利润含金量 1.5×</span></td>
+<td data-l="负债/权益"><span class="warn">0.26</span></td>
+<td data-l="PE / PEG">68<span class="sub">PEG <span class="bad">3.59</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -4.7% · 近 50 日上涨日/下跌日成交量比 1.48 · 200 日线上方且向上">持股 111%<span class="sub">3 月 -4.7%</span><span class="acc 有">有</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AMANH&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=MANH" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-IRMD" data-score="42.17" data-growth="0.2056" data-peg="2.89" data-inst="-1.280">
+<td class="rank">24</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AIRMD&amp;interval=D" target="_blank" rel="noopener">Iradimed Corp</a><span class="tk">IRMD</span>
+  <span class="ind">医疗保健 · Medical Devices · $1.0B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="8.0" width="9" height="14.0" rx="1.5"/><rect x="12" y="4.8" width="9" height="17.2" rx="1.5"/><rect x="24" y="2.8" width="9" height="19.2" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>16%</b><span class="sub">年复合 · 最近季 +14%</span></td>
+<td data-l="净利润"><b class="good">21%</b><span class="sub">年复合 · 最近季 EPS +17%</span></td>
+<td data-l="毛利率"><b>76%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">23%</span><span class="sub">营业利润率 32%</span></td>
+<td data-l="自由现金流"><span class="good">20%</span><span class="sub">占营收 · 利润含金量 0.7×</span></td>
+<td data-l="负债/权益"><span class="good">0.00</span></td>
+<td data-l="PE / PEG">43<span class="sub">PEG <span class="bad">2.89</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -1.3% · 近 50 日上涨日/下跌日成交量比 0.97 · 200 日线下方">持股 63%<span class="sub">3 月 -1.3%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AIRMD&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=IRMD" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-GRMN" data-score="41.95" data-growth="0.1956" data-peg="1.8" data-inst="200.070">
+<td class="rank">25</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AGRMN&amp;interval=D" target="_blank" rel="noopener">Garmin Ltd</a><span class="tk">GRMN</span>
+  <span class="ind">科技 · Scientific &amp; Technical Instruments · $53.1B</span>
+  <span class="chip stal" title="利润年增 10–20%，大而稳，跌下来时是好的防守仓位">稳定增长型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="7.2" width="9" height="14.8" rx="1.5"/><rect x="12" y="6.1" width="9" height="15.9" rx="1.5"/><rect x="24" y="2.9" width="9" height="19.1" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>14%</b><span class="sub">年复合 · 最近季 +12%</span></td>
+<td data-l="净利润"><b class="warn">20%</b><span class="sub">年复合 · 最近季 EPS +35%</span></td>
+<td data-l="毛利率"><b>61%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">21%</span><span class="sub">营业利润率 29%</span></td>
+<td data-l="自由现金流"><span class="good">19%</span><span class="sub">占营收 · 利润含金量 0.9×</span></td>
+<td data-l="负债/权益"><span class="good">0.02</span></td>
+<td data-l="PE / PEG">26<span class="sub">PEG <span class="bad">1.80</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +0.1% · 近 50 日上涨日/下跌日成交量比 0.65 · 200 日线上方且向上">持股 59%<span class="sub">3 月 +0.1%</span><span class="acc 有">有</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AGRMN&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=GRMN" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-STE" data-score="40.04" data-growth="0.9407" data-peg="2.01" data-inst="200.850">
+<td class="rank">26</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ASTE&amp;interval=D" target="_blank" rel="noopener">Steris Plc</a><span class="tk">STE</span>
+  <span class="ind">医疗保健 · Medical Devices · $24.4B</span>
+  <span class="chip hot" title="利润年增 &gt;50%：可能是真爆发，也可能是前几年利润基数低（一次性亏损、减值）。林奇提醒这么快的增速很难长期维持，点“财务”看逐年利润">超高速</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="5.2" width="9" height="16.8" rx="1.5"/><rect x="12" y="3.0" width="9" height="19.0" rx="1.5"/><rect x="24" y="1.8" width="9" height="20.2" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>9%</b><span class="sub">年复合 · 最近季 +9%</span></td>
+<td data-l="净利润"><b class="good">94%</b><span class="sub">年复合 · 最近季 EPS +13%</span></td>
+<td data-l="毛利率"><b>45%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="bad">9%</span><span class="sub">营业利润率 20%</span></td>
+<td data-l="自由现金流"><span class="good">16%</span><span class="sub">占营收 · 利润含金量 1.3×</span></td>
+<td data-l="负债/权益"><span class="warn">0.28</span></td>
+<td data-l="PE / PEG">30<span class="sub">PEG <span class="bad">2.01</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +0.9% · 近 50 日上涨日/下跌日成交量比 1.10 · 200 日线上方且向上">持股 102%<span class="sub">3 月 +0.9%</span><span class="acc 有">有</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ASTE&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=STE" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-RMD" data-score="38.05" data-growth="0.1928" data-peg="1.96" data-inst="-3.860">
+<td class="rank">27</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ARMD&amp;interval=D" target="_blank" rel="noopener">Resmed Inc</a><span class="tk">RMD</span>
+  <span class="ind">医疗保健 · Medical Instruments &amp; Supplies · $33.4B</span>
+  <span class="chip stal" title="利润年增 10–20%，大而稳，跌下来时是好的防守仓位">稳定增长型</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="5.6" width="9" height="16.4" rx="1.5"/><rect x="12" y="3.8" width="9" height="18.2" rx="1.5"/><rect x="24" y="2.0" width="9" height="20.0" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>10%</b><span class="sub">年复合 · 最近季 +6%</span></td>
+<td data-l="净利润"><b class="warn">19%</b><span class="sub">年复合 · 最近季 EPS +23%</span></td>
+<td data-l="毛利率"><b>60%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">25%</span><span class="sub">营业利润率 34%</span></td>
+<td data-l="自由现金流"><span class="good">29%</span><span class="sub">占营收 · 利润含金量 1.2×</span></td>
+<td data-l="负债/权益"><span class="good">0.10</span></td>
+<td data-l="PE / PEG">22<span class="sub">PEG <span class="bad">1.96</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -3.9% · 近 50 日上涨日/下跌日成交量比 1.04 · 200 日线上方">持股 71%<span class="sub">3 月 -3.9%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ARMD&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=RMD" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-RBC" data-score="34.61" data-growth="0.2599" data-peg="2.02" data-inst="101.070">
+<td class="rank">28</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ARBC&amp;interval=D" target="_blank" rel="noopener">RBC Bearings Inc</a><span class="tk">RBC</span>
+  <span class="ind">工业 · Tools &amp; Accessories · $16.1B</span>
+  <span class="chip fast" title="林奇最爱的一类：利润年增 20–50%，十倍股多出自这里">快速增长型</span></td>
+<td data-l="营收 2023–2026"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="4.7" width="9" height="17.3" rx="1.5"/><rect x="12" y="3.7" width="9" height="18.3" rx="1.5"/><rect x="24" y="2.8" width="9" height="19.2" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>8%</b><span class="sub">年复合 · 最近季 +15%</span></td>
+<td data-l="净利润"><b class="good">26%</b><span class="sub">年复合 · 最近季 EPS +56%</span></td>
+<td data-l="毛利率"><b>42%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="bad">8%</span><span class="sub">营业利润率 26%</span></td>
+<td data-l="自由现金流"><span class="good">18%</span><span class="sub">占营收 · 利润含金量 1.2×</span></td>
+<td data-l="负债/权益"><span class="warn">0.22</span></td>
+<td data-l="PE / PEG">46<span class="sub">PEG <span class="bad">2.02</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 +1.1% · 近 50 日上涨日/下跌日成交量比 1.09 · 200 日线下方">持股 101%<span class="sub">3 月 +1.1%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3ARBC&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=RBC" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr><tr id="row-MNST" data-score="33.45" data-growth="0.1694" data-peg="2.64" data-inst="-0.170">
+<td class="rank">29</td>
+<td class="name"><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AMNST&amp;interval=D" target="_blank" rel="noopener">Monster Beverage Corp</a><span class="tk">MNST</span>
+  <span class="ind">必需消费 · Beverages - Non-Alcoholic · $83.7B</span>
+  <span class="chip stal" title="利润年增 10–20%，大而稳，跌下来时是好的防守仓位">稳定增长型</span></td>
+<td data-l="营收 2022–2025"><svg class="bars" width="45" height="22" aria-hidden="true"><rect x="0" y="5.3" width="9" height="16.7" rx="1.5"/><rect x="12" y="3.1" width="9" height="18.9" rx="1.5"/><rect x="24" y="2.1" width="9" height="19.9" rx="1.5"/><rect x="36" y="0.0" width="9" height="22.0" rx="1.5"/></svg><b>10%</b><span class="sub">年复合 · 最近季 +17%</span></td>
+<td data-l="净利润"><b class="warn">17%</b><span class="sub">年复合 · 最近季 EPS +8%</span></td>
+<td data-l="毛利率"><b>55%</b><br><span class="chip ok" title="近 4 年毛利率波动 ≤10 个百分点：定价权稳定，可能有壁垒">稳定</span></td>
+<td data-l="ROIC"><span class="good">22%</span><span class="sub">营业利润率 28%</span></td>
+<td data-l="自由现金流"><span class="good">23%</span><span class="sub">占营收 · 利润含金量 1.0×</span></td>
+<td data-l="负债/权益"><span class="good">0.00</span></td>
+<td data-l="PE / PEG">39<span class="sub">PEG <span class="bad">2.64</span></span></td>
+<td data-l="机构建仓"><span title="机构 3 个月持股变化 -0.2% · 近 50 日上涨日/下跌日成交量比 1.04 · 200 日线下方">持股 70%<span class="sub">3 月 -0.2%</span><span class="acc 弱">弱</span></span></td>
+<td class="act"><a class="view" href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3AMNST&amp;interval=D" target="_blank" rel="noopener">图表 ↗</a><br>
+  <a class="view sm" href="https://finviz.com/quote.ashx?t=MNST" target="_blank" rel="noopener">财务 ↗</a></td>
+</tr></tbody>
+</table>
+</div>
+
+<p class="note">绿色 = 达到林奇偏好的水平，橙色 = 及格，红色 = 偏弱。“财务”打开 Finviz 个股页，能看到逐年财报和机构持股明细。
+数据来自 Finviz 和 Yahoo Finance，可能有延迟或口径差异；外国公司（ADR）财年和币种可能不同。机构持股超过 100% 是数据口径问题（同一批股票被借出、重复申报），说明机构已经买得很满。</p>
+
+<h3>壁垒要自己判断：林奇的“两分钟故事”</h3>
+<div class="card moat">
+  数字只能说明这家公司<b>过去</b>很好。林奇说，买之前要能用两分钟讲清楚为什么它<b>以后</b>还会好。对名单里感兴趣的公司，逐条问自己：
+  <ol>
+    <li>它靠什么赚钱？能讲给孩子听懂吗？讲不清楚的不买。</li>
+    <li>别人能轻易抄吗？看有没有专利、品牌、网络效应（用的人越多越好用）、转换成本（换掉很麻烦）、规模成本优势、牌照。</li>
+    <li>毛利率多年稳定在高位（表里“稳定”标签）说明有定价权；毛利率一路下滑说明竞争在加剧。</li>
+    <li>增长从哪来：开新店、进新市场、提价、新产品？这条路还能走几年？</li>
+    <li>有没有一个大客户占营收太多？丢了它会怎样？</li>
+    <li>是不是“无聊”、名字普通、华尔街不太关注的行业？林奇最喜欢这种，便宜货往往藏在这里。</li>
+    <li>管理层和内部人在买还是在卖自己公司的股票？</li>
+  </ol>
+  <p class="note">去哪查：公司年报（10-K）的 “Business” 和 “Competition” 章节、最近一次财报电话会的文字稿。</p>
+</div>
+
+<footer>仅供学习，不构成投资建议。基本面好不等于马上会涨：先看主页面的大盘状态，再结合价格走势决定买点。</footer>
+</main>
+
+<script>
+document.addEventListener("click", function (e) {
+  var btn = e.target.closest(".tip-btn"), mine = btn ? btn.closest(".tip-wrap") : null, inTip = e.target.closest(".tip");
+  document.querySelectorAll(".tip-wrap.open").forEach(function (w) { if (w !== mine && !(inTip && w.contains(inTip))) w.classList.remove("open"); });
+  if (mine) mine.classList.toggle("open");
+  var tb2 = e.target.closest(".stab");
+  if (tb2) {
+    document.querySelectorAll(".stab").forEach(function (b) { b.setAttribute("aria-selected", b === tb2 ? "true" : "false"); });
+    document.querySelectorAll(".spanel").forEach(function (p) { p.hidden = p.id !== tb2.dataset.p; });
+  }
+  var sb = e.target.closest(".sort button");
+  if (sb) {
+    var key = sb.dataset.k, asc = sb.dataset.asc === "1", tb = document.querySelector(".ly tbody");
+    var rows = Array.prototype.slice.call(tb.rows);
+    rows.sort(function (a, b) {
+      var x = parseFloat(a.dataset[key]), y = parseFloat(b.dataset[key]);
+      if (isNaN(x)) x = asc ? 1e9 : -1e9; if (isNaN(y)) y = asc ? 1e9 : -1e9;
+      return asc ? x - y : y - x;
+    });
+    rows.forEach(function (r, i) { r.querySelector(".rank").textContent = i + 1; tb.appendChild(r); });
+    document.querySelectorAll(".sort button").forEach(function (b) { b.setAttribute("aria-pressed", b === sb ? "true" : "false"); });
+  }
+});
+</script>
+
+</body>
+</html>

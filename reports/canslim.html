@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O'Neil CAN SLIM 笔记</title>
+<style>
+:root {
+  --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #e4e2db;
+  --up: #12805c; --down: #c23b32; --up-bg: #e3f3ec; --down-bg: #fbe7e5;
+  --amber: #a86400; --amber-bg: #fdf0d9; --accent: #1f4fd1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141412; --card: #1e1e1b; --ink: #ecebe6; --muted: #9c9a93; --line: #2f2e2a;
+    --up: #4cc794; --down: #f0776d; --up-bg: #163a2b; --down-bg: #43201d;
+    --amber: #f2b45a; --amber-bg: #3c2c12; --accent: #8aa8ff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141412; --card: #1e1e1b; --ink: #ecebe6; --muted: #9c9a93; --line: #2f2e2a;
+  --up: #4cc794; --down: #f0776d; --up-bg: #163a2b; --down-bg: #43201d;
+  --amber: #f2b45a; --amber-bg: #3c2c12; --accent: #8aa8ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; }
+main { max-width: 1360px; margin: 0 auto; padding: 28px 16px 48px; }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+header p { margin: 0; color: var(--muted); font-size: 13px; }
+h2 { font-size: 17px; margin: 0; }
+h3 { font-size: 15px; margin: 24px 0 10px; }
+.btn { display: inline-block; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.btn:hover, .btn:focus-visible { border-color: var(--accent); outline: none; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.pos { color: var(--up); } .neg { color: var(--down); } .mut { color: var(--muted); }
+.sub { display: block; font-size: 12px; color: var(--muted); }
+
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 24px 0 10px; }
+.sort { display: inline-flex; gap: 4px; padding: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; font-size: 13px; }
+.sort button { font: inherit; border: 0; background: none; color: var(--muted); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.sort button[aria-pressed="true"] { background: var(--ink); color: var(--card); font-weight: 650; }
+.tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tab { font: inherit; text-align: left; cursor: pointer; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-left: 4px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.tab:hover { border-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tab[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.tab.green { border-left-color: var(--up); } .tab.yellow { border-left-color: var(--amber); } .tab.red { border-left-color: var(--down); }
+.tab .t1 { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.tab .sym { font-weight: 700; } .tab .cn { font-size: 13px; color: var(--muted); }
+.tab .t2 { display: block; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tab .rk { display: inline-block; min-width: 26px; font-size: 11px; font-weight: 700; color: var(--muted); }
+
+.panel[hidden] { display: none; }
+.ov { margin-top: 16px; }
+.ov-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ov-head .px { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.verdict { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 650; padding: 4px 10px; border-radius: 8px; }
+.verdict.green { background: var(--up-bg); color: var(--up); } .verdict.yellow { background: var(--amber-bg); color: var(--amber); }
+.verdict.red { background: var(--down-bg); color: var(--down); }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px; }
+.stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.stat .k { font-size: 12px; color: var(--muted); }
+.stat .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.chip { font-size: 12.5px; padding: 3px 9px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.chip.y { background: var(--up-bg); color: var(--up); } .chip.n { background: var(--down-bg); color: var(--down); }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+th { text-align: right; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: bottom; }
+td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+tr:last-child td { border-bottom: 0; }
+.tbl { overflow-x: auto; padding: 14px 16px; }
+.rank { color: var(--muted); }
+.name a { color: var(--ink); font-weight: 650; text-decoration: none; }
+.name a:hover { color: var(--accent); }
+.name .tk { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.name .co { display: block; font-size: 12px; color: var(--muted); white-space: normal; max-width: 240px; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-top: 3px; }
+.tag.ok { background: var(--up-bg); color: var(--up); } .tag.ld { background: var(--bg); color: var(--muted); }
+.pp { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--up-bg); color: var(--up); }
+.soon { color: var(--down); font-weight: 650; }
+.hi { font-weight: 700; }
+.empty { color: var(--muted); padding: 8px 0; }
+.star { font: inherit; font-size: 17px; line-height: 1; vertical-align: -1px; margin-left: 6px; padding: 2px 4px; border: 0;
+  background: none; color: var(--muted); cursor: pointer; border-radius: 6px; }
+.star:hover, .star:focus-visible { color: var(--amber); background: var(--amber-bg); outline: none; }
+.star[aria-pressed="true"] { color: var(--amber); }
+.watch { margin-top: 36px; }
+.watch-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.watch-head h2 { font-size: 18px; }
+.wst { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-top: 3px; }
+.wst.in { background: var(--up-bg); color: var(--up); } .wst.out { background: var(--bg); color: var(--muted); }
+td.act { padding-left: 4px; }
+.view { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; background: var(--card); }
+.view:hover, .view:focus-visible { border-color: var(--accent); background: var(--accent); color: var(--card); outline: none; }
+
+.tip-wrap { position: relative; display: inline-block; vertical-align: 1px; }
+.info-btn { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--muted); background: none;
+  color: var(--muted); font: italic 700 10px/14px Georgia, serif; cursor: help; text-align: center; }
+.info-btn:hover, .info-btn:focus-visible, .tip-wrap.open .info-btn { border-color: var(--accent); color: var(--accent); outline: none; }
+.tip { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 10; width: min(300px, calc(100vw - 32px));
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  font-size: 13px; font-weight: 400; line-height: 1.6; text-align: left; white-space: normal; box-shadow: 0 12px 32px rgba(0,0,0,.14); }
+.tip::before { content: ""; position: absolute; top: -8px; left: 0; right: 0; height: 8px; }
+.tip .tl { display: block; margin-top: 6px; }
+.tip-wrap:hover .tip, .tip-wrap:focus-within .tip, .tip-wrap.open .tip { display: block; }
+.note { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+footer { margin-top: 32px; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .tabs { grid-template-columns: 1fr 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .tbl { padding: 4px 16px; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tr { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px 10px; }
+  tr:last-child { border-bottom: 0; }
+  td { border: 0; padding: 0; text-align: left !important; white-space: normal; }
+  td.rank { display: none; }
+  td.name, td.wide, td.act { grid-column: 1 / -1; }
+  .view { display: block; text-align: center; padding: 8px; }
+  td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--muted); }
+  .tip { left: 0; right: auto; }
+}
+
+main { max-width: 1040px; }
+.core { margin-top: 20px; border-left: 5px solid var(--accent); font-size: 14.5px; line-height: 1.75; }
+.core p { margin: 6px 0; }
+.core .warn { background: var(--amber-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: 13.5px; }
+h2.sec { font-size: 19px; margin: 34px 0 8px; }
+.sec-note { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); }
+.flt { margin-top: 12px; }
+.flt h3 { margin: 0 0 6px; font-size: 16.5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.flt .num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--card); display: grid; place-items: center; font-size: 14px; }
+.flt .tg { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--amber-bg); color: var(--amber); }
+.flt .ld { margin: 0 0 8px; font-size: 14px; }
+.flt ul { margin: 0; padding-left: 20px; } .flt li { margin: 6px 0; font-size: 14px; line-height: 1.65; }
+.flt .use { margin-top: 10px; font-size: 12.5px; color: var(--muted); } .flt .use a { color: var(--accent); }
+.mk { margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; }
+.mk.go { background: var(--up-bg); } .mk.stop { background: var(--down-bg); } .mk.mid { background: var(--amber-bg); }
+.mk b { font-size: 14px; }
+.ck { display: inline-block; margin: 3px 6px 3px 0; padding: 2px 8px; border-radius: 6px; font-size: 12.5px; background: var(--card); }
+.ck.y { color: var(--up); } .ck.n { color: var(--down); }
+table.pt td, table.pt th { white-space: normal; text-align: left !important; }
+.pt td:first-child { font-weight: 700; white-space: nowrap; }
+.vol-dim { display: grid; gap: 10px; }
+.vol-dim .card h3 { margin: 0 0 6px; font-size: 15px; }
+.vol-dim .card p, .vol-dim .card li { font-size: 13.5px; line-height: 1.65; }
+.vol-dim ul { margin: 4px 0; padding-left: 20px; }
+.calc { margin-top: 12px; }
+.calc .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.calc label { font-size: 12px; color: var(--muted); display: block; }
+.calc input { width: 100%; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); margin-top: 3px; }
+.calc .out { margin-top: 12px; display: grid; gap: 6px; font-size: 13.5px; }
+.calc .res { padding: 6px 10px; border-radius: 8px; background: var(--bg); }
+.calc .res.y { background: var(--up-bg); color: var(--up); } .calc .res.n { background: var(--down-bg); color: var(--down); }
+.calc .seg { display: inline-flex; gap: 4px; margin-left: 8px; }
+.calc .seg button { font: inherit; font-size: 12.5px; border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.calc .seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+td.name { white-space: normal; min-width: 170px; }
+@media (max-width: 720px) { .calc .row { grid-template-columns: 1fr 1fr; } }
+
+.mist .rule, .mist .trap, .mist .fix { margin: 8px 0; font-size: 14px; line-height: 1.7; }
+.mist .lab { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-right: 6px; }
+.mist .rule .lab { background: var(--bg); color: var(--muted); }
+.mist .trap .lab { background: var(--down-bg); color: var(--down); }
+.mist .fix .lab { background: var(--up-bg); color: var(--up); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two .card h3 { margin: 0 0 6px; font-size: 15px; }
+.two .card p, .two .card li { font-size: 13.5px; line-height: 1.65; }
+.big { font-size: 28px; font-weight: 800; }
+table.sk td, table.sk th { text-align: center !important; }
+table.sk td:first-child, table.sk th:first-child { text-align: left !important; }
+.pre { margin-top: 12px; }
+.pre label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 4px; font-size: 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.pre label:last-of-type { border-bottom: 0; }
+.pre input { margin-top: 4px; width: 16px; height: 16px; flex: none; }
+.pre .st { margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-size: 14px; font-weight: 700; }
+.pre .st.n { background: var(--down-bg); color: var(--down); } .pre .st.y { background: var(--up-bg); color: var(--up); }
+.pre button { font: inherit; font-size: 12.5px; border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; padding: 2px 12px; cursor: pointer; margin-left: 8px; }
+@media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
+
+.ltr { flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--card); display: grid; place-items: center; font-size: 18px; font-weight: 800; }
+.flt .en { font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.mist ul.std { margin: 4px 0 8px; padding-left: 20px; } .mist ul.std li { font-size: 14px; line-height: 1.7; margin: 4px 0; }
+table.pt.pat td:first-child { white-space: nowrap; }
+.lst { margin: 0; padding-left: 20px; } .lst li { margin: 6px 0; font-size: 14px; line-height: 1.65; }
+.same { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.same span { background: var(--up-bg); color: var(--up); font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+details.m21 summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+details.m21 ol { margin: 10px 0 0; padding-left: 24px; } details.m21 li { margin: 5px 0; font-size: 14px; line-height: 1.6; }
+.math { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.math div { background: var(--down-bg); border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 12px; line-height: 1.5; }
+.math span { display: block; color: var(--muted); } .math b { color: var(--down); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>O'Neil CAN SLIM 笔记</h1>
+    <p>整理自《How to Make Money in Stocks》第 4 版（William J. O'Neil，2009） · 生成于 2026-12-27 15:48</p>
+  </div>
+  <div><a class="btn" href="latest.html">← 回到今日动量股</a></div>
+</header>
+
+<div class="card core">
+  <p>O'Neil 研究了 1880–2008 年 1000 多只超级牛股，发现它们在大涨<b>之前</b>有七个共同特征，取首字母叫 <b>CAN SLIM</b>。核心就三句话：<b>只买盈利和营收都在加速增长的行业龙头；在它从正确的底部放量突破、接近新高时买；跌到买价下方 7%–8% 无条件卖。</b></p>
+  <p>Qullamaggie 的方法可以看作 CAN SLIM 里“N、S、L、M”四条的短线版：不看财报，只看价量。两边的共同点比不同点多（见第五节）。</p>
+  <div class="warn"><b>别混用两套卖出规则</b><br>
+  O'Neil 的止损是固定 7%–8%、止盈 20%–25%；Qullamaggie 的止损是当天最低点、3–5 天先卖一部分。每一笔下单前选定一套，写下来照做，中途不换。</div>
+</div>
+
+<h2 class="sec">一、CAN SLIM 七个条件</h2>
+<p class="sec-note">七条要同时满足。IBD 的 EPS / RS / 综合评级要付费，本页把它们换成了可以自己查的原始数字。</p>
+<div class="card flt mist" id="c"><h3><span class="ltr">C</span>当期季度盈利与营收<span class="en">Current Quarterly Earnings</span><span class="tg">最重要的单项</span></h3><p class="rule"><span class="lab">标准</span></p><ul class="std"><li>最近季度每股收益（EPS）<b>同比</b>增长 ≥25%（和去年同一季比，不和上一季比，避开季节性）；最好最近 2–3 个季度都达标，牛市龙头常见 40%–500%</li><li><b>增速加快</b>比绝对数更关键：几乎每只大牛股启动前 10 个季度内都出现过盈利加速（如 15% 突然跳到 40%–50%）</li><li>营收同比 ≥25%，或最近 3 个季度营收增速在加快；税后利润率在或接近历史最高，并在同行里靠前</li><li>1952–2001 年 600 只大牛股：四分之三在大涨前最近季度 EPS 平均增长超过 70%</li></ul><p class="trap"><span class="lab">常见误区</span>只看“创纪录营收”不看 EPS；只看净利润总额（增发会稀释每股收益）；把卖地产之类的一次性收益算进去。Waste Management 1998 年盈利 24%→75%→268%，营收却只增 5%，几个月从 50 美元跌到 15 美元：靠砍成本撑出来的盈利不持久。连续两个季度增速掉三分之二（如 100%→30%）是警讯。</p><p class="use">在本项目里：首页暂不显示财报数据。买前自己查 Yahoo Finance 个股页的 Financials → Quarterly。</p></div><div class="card flt mist" id="a"><h3><span class="ltr">A</span>年度盈利增长<span class="en">Annual Earnings Increases</span><span class="tg">确认不是昙花一现</span></h3><p class="rule"><span class="lab">标准</span></p><ul class="std"><li>近 3 年每年 EPS 都增长，年增速 25%–50% 以上（1980–2000 年大牛股早期中位数 36%）</li><li>净资产收益率（ROE）≥17%，优秀成长股 25%–50%</li><li>分析师对明年的一致预期也向上（只是参考，实际公布的才是事实）</li><li>新股没有 3 年记录：看最近 5–6 个季度盈利大增、营收增得更快。困境反转股：连续两个季度强劲恢复，滚动 12 个月盈利接近新高</li></ul><p class="trap"><span class="lab">常见误区</span>迷信低市盈率。大牛股启动时市盈率多在 25–50 倍，上涨中还会再扩张 60%–115%；同行里市盈率最低的，往往是盈利记录最差的。EPS 从 6 美元跌到 3 美元再回到 4 美元，“同比 +33%”其实是弱。</p><p class="use">在本项目里：同上。Yahoo Finance 的 Statistics 页可以看 ROE。</p></div><div class="card flt mist" id="n"><h3><span class="ltr">N</span>新产品、新管理层、新高<span class="en">New Products, New Management, New Highs</span><span class="tg">买在新高附近</span></h3><p class="rule"><span class="lab">标准</span></p><ul class="std"><li>1880–2008 年的大牛股，95% 以上至少有一个“新”：改变生活方式的新产品或服务、新管理层、行业新变化（短缺、涨价、新技术）</li><li>买点：从<b>正确的底部</b>放量突破、刚创新高的那一刻</li><li>“大悖论”：大众觉得太高太险的往往继续涨，看着便宜的往往继续跌；新高榜上的股票倾向继续涨，新低榜上的倾向继续跌</li></ul><p class="trap"><span class="lab">常见误区</span>“低买高卖”；只要创新高就买（必须是从正确底部突破的新高）；在买点上方 5%–10% 以外追高，正常回调一来就被 8% 止损洗出去。</p><p class="use">在本项目里：首页候选都贴近高点，“买点 / 止损”列给出突破价。</p></div><div class="card flt mist" id="s"><h3><span class="ltr">S</span>供给与需求<span class="en">Supply and Demand</span><span class="tg">看成交量</span></h3><p class="rule"><span class="lab">标准</span></p><ul class="std"><li>突破当天成交量至少比平均高 40%–50%，大突破常见 +100% 甚至几倍</li><li>底部低点和柄部最后几周缩量（抛压耗尽）；形态里放量上涨的周多于放量下跌的周</li><li>加分项：管理层持股多、公司在公开市场回购（中小公司回购 10% 算大规模）、负债率低或逐年下降</li></ul><p class="trap"><span class="lab">常见误区</span>缩量突破；过度拆股（3 拆 1、4 拆 1）后容易见顶，大牛股里只有 18% 在大涨前一年拆过股；Qualcomm 1999 年 12 月 4 拆 1 后不久见顶。</p><p class="use">在本项目里：首页“成交量”列；盘中突破量够不够，用<a href="winrate.html#calc">成功率页的成交量计算器</a>。</p></div><div class="card flt mist" id="l"><h3><span class="ltr">L</span>领涨股还是落后股<span class="en">Leader or Laggard</span><span class="tg">只买第一名</span></h3><p class="rule"><span class="lab">标准</span></p><ul class="std"><li>只买强势行业里最好的 1–3 只：盈利增速、ROE、利润率、营收增速、股价表现都排第一</li><li>RS 评级（过去 12 个月涨幅在全市场的排名，1–99）≥80–85；1952 年以来大牛股首次突破时平均 87，真正的大赢家突破前常在 90 以上</li><li>大盘回调时跌得少的是好股（成长股回调一般是大盘的 1.5–2.5 倍，超过就要警惕）；大盘见底后最先创新高的几乎都是真龙头，头 3–4 周是理想买入期</li><li>弱市日大盘大跌、个股却放量逆势上涨，是强烈的领涨信号</li></ul><p class="trap"><span class="lab">常见误区</span>买“同情股”（同行业更便宜的二线股）；买 RS 40–60 的票；在下跌中买“好公司”。Cisco 2000 年从 82 美元跌到 50 美元时被认为便宜，后来跌到 8 美元，再没回到 50。</p><p class="use">在本项目里：首页候选已按 1/3/6 个月涨幅全市场前 3% 筛过，相当于 RS 评级 97 以上；RS_SPY / RS_QQQ 两列看最近 3 个月是否还在跑赢指数。</p></div><div class="card flt mist" id="i"><h3><span class="ltr">I</span>机构持股<span class="en">Institutional Sponsorship</span><span class="tg">有人在买，但别太挤</span></h3><p class="rule"><span class="lab">标准</span></p><ul class="std"><li>至少有几家机构持有，最近几个季度持有家数在增加</li><li>最好有一两家近期业绩好的基金在最近一季<b>新建仓</b>（新仓比老仓位更说明问题）</li><li>机构持股也是流动性：你要卖的时候有人接</li></ul><p class="trap"><span class="lab">常见误区</span>完全没有机构（专业人士研究过后放弃了）；“过度持有”：几乎所有机构都买了再进去，熊市里会变成巨大抛压（2008 年 AIG 有 3600 多家机构持有，从 100 多美元跌到 0.5 美元）。券商推荐、分析师评级不算机构持股。</p><p class="use">在本项目里：首页暂无数据。Yahoo Finance 的 Holders 页可以看机构持股比例和前十大持有者；13F 每季度更新，约滞后 6 周。</p></div><div class="card flt mist" id="m"><h3><span class="ltr">M</span>大盘方向<span class="en">Market Direction</span><span class="tg">错了这一条，前六条白费</span></h3><p class="rule"><span class="lab">标准</span></p><ul class="std"><li>前六条都对，只要大盘转跌，四分之三的股票会跟着跌</li><li>每天看 3–4 个主要指数（标普 500、纳指、道指、纽交所综指）的价格和成交量：数派发日找顶部，等跟进日确认底部（见第四节）</li><li>大钱在新牛市的头一两年赚到；两年后再出现放量滞涨，可能是下一轮熊市的开始</li></ul><p class="trap"><span class="lab">常见误区</span>相信“无法择时”；用经济数据、利率决定买卖（股市领先经济，熊市常在经济还在下行时就结束）；跟进日之后不分好坏乱买。</p><div class="mk go"><b>今天的状态（按首页均线规则，不是派发日）</b>　绿灯：QQQ 和 SPY 都站稳在上行的 10/20 日线上，可以按正常仓位执行突破。<div style="margin-top:6px"><span class="ck y">✓ QQQ 站稳上行 10/20 日线</span><span class="ck y">✓ IWM 站稳上行 10/20 日线</span><span class="ck y">✓ SPY 站稳上行 10/20 日线</span><span class="ck n">✗ 50 日线上方股票占比 35%</span></div></div><p class="use">在本项目里：首页“大盘环境”用均线判断（Qullamaggie 铁律 1）；派发日的定义见<a href="signals.html">看盘信号页</a>，目前不自动统计。</p></div>
+
+<h2 class="sec" id="bases">二、底部形态与买点</h2>
+<p class="sec-note">80%–90% 的底部形态是大盘调整造成的。看的是价量“正常还是异常”。</p>
+<div class="card tbl"><table class="pt pat"><thead><tr><th>形态</th><th>时长</th><th>回撤</th><th>要点</th><th>买点</th></tr></thead><tbody><tr><td>杯柄</td><td>7–65 周，多数 3–6 个月</td><td>杯 12%–33%；柄 8%–12%</td><td>之前已涨 ≥30%；杯底圆（U 形）不是尖 V；柄在整个形态上半部、10 周线之上，向下漂移、最后缩量</td><td>柄部最高点</td></tr><tr><td>无柄杯</td><td>同杯柄</td><td>同杯柄</td><td>失败率比杯柄略高，但仍可成功</td><td>杯左侧高点</td></tr><tr><td>碟柄</td><td>比杯柄更长</td><td>比杯柄更浅</td><td>像浅碟子，其余要求同杯柄</td><td>柄部最高点</td></tr><tr><td>双底（W）</td><td>一般 ≥7 周</td><td>—</td><td>第二个底和第一个持平或略破 1–2 点（洗盘）；没破的“近似双底”容易失败</td><td>W 中间峰的高点（有柄则看柄顶）</td></tr><tr><td>平底</td><td>≥5–6 周</td><td>≤10%–15%</td><td>通常在杯柄 / 双底突破、涨了 20% 以上之后出现，是错过第一次突破的二次上车机会</td><td>平台高点</td></tr><tr><td>方框</td><td>4–7 周</td><td>约 10%–15%</td><td>出现在杯柄或双底之后，方正规整</td><td>方框高点</td></tr><tr><td>高位紧旗</td><td>先 4–8 周涨 100%–120%，再横盘 3–5 周</td><td>横盘回撤 10%–25%</td><td>最强也最难判断，一个牛市里只有几只</td><td>旗形高点</td></tr><tr><td>叠底</td><td>—</td><td>—</td><td>熊市后期，强势股突破后被大盘压住，在旧底之上再筑一个底；熊市结束后常率先创新高</td><td>上层底部的高点</td></tr><tr><td>上升底</td><td>例：Boeing 13 周、Redman 11 周</td><td>三次 10%–20% 回调</td><td>出现在上涨中途，每次回调的低点都比上一次高</td><td>最后一次回调后的高点</td></tr></tbody></table></div>
+<div class="two" style="margin-top:12px">
+  <div class="card"><h3>买点纪律</h3><ul class="lst">
+    <li>等股价涨到买点再买，<b>提前买往往太早</b>：股票可能根本到不了突破点</li>
+    <li>买点上方 <b>5%</b> 以外不追：追高很容易撞上下一次回调，被 8% 止损洗出</li>
+    <li>突破当天成交量要比平均高 <b>40%–50%</b> 以上</li>
+    <li>柄部和底部低点附近应出现一两周<b>成交量枯竭</b>，周线收盘价一周比一周<b>紧</b></li>
+    <li>跟进日之后的 13 周里，头 3–4 周出现的突破最好</li>
+  </ul></div>
+  <div class="card"><h3>容易失败的形态</h3><ul class="lst"><li>底部只有 1–3 周（高位紧旗、平底、方框之外，可靠的底部至少 7–8 周）</li><li>宽、松、深：回撤超过大盘跌幅的 2.5 倍；跌了 50% 以上的，突破后常在买点上方 5%–15% 失败</li><li>柄在形态下半部，或跌破 10 周线；柄部低点一个比一个高（楔形上行），没完成洗盘</li><li>从杯底 V 形直冲新高，没有柄</li><li>第 3、第 4 个底部（“第三次很少是魅力”，第四阶段底部约 80% 会失败）</li><li>RS 线在下降；放量下跌的周多于放量上涨的周；每周振幅很大（一直在大众注视之下）</li><li>上方有近期套牢盘（两年以上的套牢区阻力较小）</li><li>熊市里的突破：大多数会失败。问题不在方法，在时机</li></ul></div>
+</div>
+
+<h2 class="sec" id="sell">三、卖出规则</h2>
+<div class="two">
+  <div class="card"><h3>🛑 止损：小亏就走</h3><ul class="lst">
+    <li>跌到买价下方 <b>7%–8%</b> 无条件卖，没有例外；熟练者平均亏损控制在 5%–6%；熊市里收紧到 3%–4%</li>
+    <li>在正确买点买的票，很少会跌 8%。真跌到了，要么选错了，要么大盘在转弱</li>
+    <li><b>不向下摊平</b>。加仓只在首笔赚钱后：涨 2%–3% 再加一笔更小的，离买点超过 5% 不再加</li>
+    <li>管理得好的组合，不会有拿了 6 个月以上的亏损股</li>
+    <li>卖掉后股票又涨回来，不代表卖错：止损就像买保险，没出险不等于保费白交</li>
+  </ul>
+  <p style="margin:10px 0 4px;font-size:12.5px;color:var(--muted)">亏损越大，回本越难：</p><div class="math"><div><span>亏 8%</span><b>涨 9%</b></div><div><span>亏 20%</span><b>涨 25%</b></div><div><span>亏 25%</span><b>涨 33%</b></div><div><span>亏 33%</span><b>涨 50%</b></div><div><span>亏 50%</span><b>涨 100%</b></div></div></div>
+  <div class="card"><h3>💰 止盈：在上涨中卖</h3><ul class="lst">
+    <li>涨 <b>20%–25%</b>，趁还在上涨时卖。三次 20% 复利就超过 70%</li>
+    <li><b>例外</b>：突破后 1–3 周内就涨了 20% 的，至少拿满 <b>8 周</b>。这种往往是最强的票，可能翻倍；突破后 80% 的股票会在第 2–6 周回调，拿满 8 周正好穿过第一次回调</li>
+    <li>已经接近 +20% 的票，绝不能让它跌回亏损</li>
+    <li>涨 15% 以上就开始想清楚在哪里、按什么规则卖</li>
+    <li>不要紧贴股价一路上移止损，会在正常回调里被扫掉</li>
+    <li>买后 13 周还没动静，可能是选错了（前提是没先碰到止损）</li>
+  </ul></div>
+</div>
+<div class="card flt"><h3>见顶信号：出现这些考虑卖出</h3><ul class="lst"><li>涨了几个月后，出现整段行情里<b>最大的单日涨幅</b>或<b>最大的单日成交量</b></li><li><b>衰竭缺口</b>：远离底部后跳空高开并守住（前一天收 50 美元，第二天开在 52 美元以上）</li><li><b>抛物线急拉</b>：周线连涨 2–3 周，或日线 8 天里涨 7 天、10 天里涨 8 天，周振幅是几个月来最大的</li><li>周线“铁轨”：两根并排的长竖线，放巨量却没有进展</li><li>长期上涨后<b>放量滞涨</b>；缩量创新高；连续几天收在当日最低价附近</li><li>拆股后一两周又急拉 25%–50%；股价高于 200 日线 70%–100% 以上（作者少用）</li><li>跌破至少连了三个低点、跨几个月的上升趋势线；放巨量跌破关键支撑</li><li>收盘跌破 10 周线，之后 8–9 周都收不回来；长期上涨后 200 日线拐头向下</li><li>季度盈利增速连续两个季度大幅放缓；RS 评级跌破 70；同行业没有其他股票确认（“独行侠”）</li><li>人人都在谈、上了杂志封面、利好满天飞时：大资金需要有人接盘</li></ul></div>
+
+<h2 class="sec" id="m">四、判断大盘：派发日与跟进日</h2>
+<div class="two">
+  <div class="card"><h3>📉 派发日 → 找顶部</h3><ul class="lst">
+    <li>指数跌超过 <b>0.2%</b>，且成交量比前一天大；或者放量却几乎不涨（滞涨）</li>
+    <li>4–5 周里出现 <b>4–5 个</b>，大盘基本要转跌；一个指数反复出现就够，不用等所有指数</li>
+    <li>见顶后第一次反弹失败的样子：第 3–5 天缩量上涨、涨幅很小、收复不到跌幅的一半，出现时应进一步卖出</li>
+    <li>2000 年 3 月纳指：3 月 7 日放量收低、3 月 10 日冲高回落滞涨、3 月 14 日放量跌 4%……两周多出现五个派发日，确认顶部</li>
+  </ul></div>
+  <div class="card"><h3>📈 跟进日 → 确认底部</h3><ul class="lst">
+    <li>先有反弹尝试：指数某天收高（盘中或前一天还在跌）</li>
+    <li>从反弹<b>第 4 天</b>起，等一个主要指数<b>放量大涨</b>：成交量高于前一天、多数情况下高于平均。最有力的常在第 4–7 天（1998 年 10 月是第 5 天，+2.1%）</li>
+    <li>要有“爆发、果断”的感觉，勉强涨 1.5% 不算</li>
+    <li><b>没有跟进日，就从来没有新牛市</b>；但有了跟进日也可能失败，它只是“可以开始买优质突破股”的许可</li>
+  </ul></div>
+</div>
+<p class="sec-note" style="margin-top:10px">利率、经济数据、看跌/看涨比、涨跌线都只能当辅助；美联储连续三次加息常对应熊市开端，但不该当作首要指标。</p>
+
+<h2 class="sec" id="vs">五、O'Neil 和 Qullamaggie 对照</h2>
+<div class="card tbl"><table class="pt"><thead><tr><th></th><th>O'Neil CAN SLIM</th><th>Qullamaggie（首页的做法）</th></tr></thead><tbody><tr><td>选股依据</td><td>基本面（EPS、营收、ROE）+ 底部形态</td><td>只看价格和成交量：1/3/6 个月涨幅全市场前 3%</td></tr><tr><td>形态时间</td><td>长：底部至少 7–8 周（平底 5 周）</td><td>短：几天到几周的收窄整理、旗形</td></tr><tr><td>买点</td><td>柄部高点 / 底部高点，离买点 >5% 不追</td><td>突破近 5 日高点或开盘区间高点，离开 1 个 ADR 不追</td></tr><tr><td>止损</td><td>固定：买价下方 7%–8%，熊市 3%</td><td>当天最低点，不超过 1 个 ADR</td></tr><tr><td>止盈</td><td>+20%–25% 卖；1–3 周就涨 20% 的拿满 8 周</td><td>3–5 天后卖 1/3–1/2，剩下的跟 10 / 20 日线</td></tr><tr><td>加仓</td><td>首笔后涨 2%–3% 再加更小的仓（金字塔）</td><td>通常一次建仓，靠仓位大小控制风险</td></tr><tr><td>看大盘</td><td>派发日、跟进日（指数价量）</td><td>QQQ / SPY 的 10、20 日线</td></tr><tr><td>股价</td><td>不买 15 美元以下；大牛股多从 30 美元以上的底部启动</td><td>本项目过滤 5 美元以下和成交额太小的</td></tr><tr><td>持股数</td><td>2 万–20 万美元账户 4–5 只；百万以上也不超过 6–7 只</td><td>同时持有几只，每笔风险 0.25%–1% 账户</td></tr></tbody></table>
+<div class="same"><span>✓ 在新高附近买，绝不抄底、绝不向下摊平</span><span>✓ 突破要放量</span><span>✓ 只买相对强度最高的领涨股</span><span>✓ 小亏就走，让赚钱的票多拿</span><span>✓ 大盘不好就空仓，先保住本金</span><span>✓ 买之前就写好止损和卖出规则</span></div></div>
+<p class="sec-note" style="margin-top:10px">注意 RS 的口径：书里的 RS 评级是 12 个月涨幅在全市场的百分位排名（1–99）；首页的 RS_SPY / RS_QQQ 是个股 ÷ 指数的比值走势，看的是最近 3 个月相对指数的方向。</p>
+
+<h2 class="sec" id="mistakes">六、投资者最常犯的 21 个错误</h2>
+<div class="card"><details class="m21"><summary>展开 21 条（第 13 章）</summary><ol><li>亏损还小时死扛，等它变成大亏（7%–8% 无条件止损）</li><li>在下跌途中买（Xerox 1999 年 34 美元新低时买，一年后 6 美元）</li><li>向下摊平，而不是向上加仓</li><li>不会看图，不敢买从扎实底部创新高的股票</li><li>选股标准太低，买盈利、营收、ROE 都可疑的四流股票</li><li>没有判断大盘见顶、见底的具体规则</li><li>有规则却不执行</li><li>只研究买什么，不知道什么时候卖</li><li>不懂优质公司和机构持股的重要性</li><li>买一大堆低价股，不买少量高价股（5 美元股票 0.25 美元的价差就是 5%）</li><li>听消息、传闻、拆股公告、电视专家买股票</li><li>因为股息或低市盈率选二流股票</li><li>想赚快钱，不做准备</li><li>买自己熟悉的老名字</li><li>分不清好建议和坏建议</li><li>赚一点就跑，亏的却一直拿着（应该反过来）</li><li>太在意税和佣金，为了长期资本利得拿太久</li><li>为了快速致富去炒期权、期货</li><li>总挂限价单斤斤计较，错过该卖的时机</li><li>该决定时犹豫不决</li><li>不客观，凭喜好和希望而不是看市场</li></ol></details></div>
+
+<h2 class="sec" id="check">七、CAN SLIM 下单前自检</h2>
+<div class="card pre" id="pre"><h3 style="margin:0 0 6px;font-size:15px">逐条打勾<button type="button" id="pre-reset">清空</button></h3>
+  <label><input type="checkbox">大盘处于确认的上升趋势：已经出现跟进日，近 25 个交易日派发日少于 4–5 个</label><label><input type="checkbox">最近季度 EPS 同比 ≥25%，而且增速在加快</label><label><input type="checkbox">最近季度营收同比 ≥25%（或连续 3 个季度在加快）</label><label><input type="checkbox">近 3 年每年 EPS 都增长，ROE ≥17%</label><label><input type="checkbox">有新产品、新管理层或行业新变化</label><label><input type="checkbox">是行业里最强的 1–3 只之一，同行业至少还有一只也很强</label><label><input type="checkbox">RS 评级 ≥80（首页候选已满足）</label><label><input type="checkbox">从至少 7 周的正确底部突破（平底 5 周、高位紧旗除外），不是第 3、第 4 个底</label><label><input type="checkbox">突破当天成交量比平均高 40%–50% 以上</label><label><input type="checkbox">现价离买点不超过 5%</label><label><input type="checkbox">最近几个季度机构持有家数在增加</label><label><input type="checkbox">止损价已写好：买价下方不超过 7%–8%</label><label><input type="checkbox">卖出规则已写好：+20%–25% 止盈；1–3 周就涨 20% 的拿满 8 周</label>
+  <div class="st n" id="pre-st"></div>
+</div>
+
+<footer>仅供学习，不构成投资建议。内容是对原书第 4 版的归纳，数字是作者对历史牛股的统计，不是保证；书中 IBD 评级为付费数据，本项目没有接入。</footer>
+</main>
+
+<script>
+(function () {
+  var box = document.getElementById("pre"); if (!box) return;
+  var cbs = box.querySelectorAll("input[type=checkbox]"), st = document.getElementById("pre-st");
+  function run() {
+    var n = 0; cbs.forEach(function (c) { if (c.checked) n++; });
+    if (n === cbs.length) { st.className = "st y"; st.textContent = "✓ 全部打勾，符合 CAN SLIM，可以下单"; }
+    else { st.className = "st n"; st.textContent = "还有 " + (cbs.length - n) + " 项没打勾：不符合 CAN SLIM"; }
+  }
+  cbs.forEach(function (c) { c.addEventListener("change", run); });
+  document.getElementById("pre-reset").addEventListener("click", function () { cbs.forEach(function (c) { c.checked = false; }); run(); });
+  run();
+})();
+</script>
+
+</body>
+</html>
