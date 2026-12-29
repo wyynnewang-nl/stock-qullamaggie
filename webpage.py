@@ -706,7 +706,7 @@ ETF 是跟踪该指数、可以直接买的基金；荷兰券商（DEGIRO 等）
   <p class="foot-links"><a href="https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/cup-with-handle" target="_blank" rel="noopener">📐 图形学学习 ↗</a>
   <a href="anti-ai.html" target="_blank" rel="noopener">🛡 防止被 AI 洗盘 ↗</a>
   <a href="breakout.html" target="_blank" rel="noopener">🔍 真假突破怎么判断 ↗</a>
-  <a href="boxes.html" target="_blank" rel="noopener">📦 达瓦斯箱体 + 威科夫 Spring 图解 ↗</a>
+  <a href="boxes.html" target="_blank" rel="noopener">📦 达瓦斯箱体 · 真假箱体 · 威科夫 Spring 图解 ↗</a>
   <a href="theories.html" target="_blank" rel="noopener">📈 道氏 · 波浪 · 杯柄 · VCP · 四阶段 · 五合一图解 ↗</a>
   <a href="reliability.html" target="_blank" rel="noopener">⚖️ 参数可靠度分级 ↗</a>
   <a href="signals.html" target="_blank" rel="noopener">🕯 看盘信号 ↗</a>

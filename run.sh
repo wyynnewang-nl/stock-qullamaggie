@@ -1,16 +1,23 @@
 #!/bin/bash
 # 每日定时任务入口：跑扫描、写日志、弹 macOS 通知
+# 扫描要跑将近 1 小时：用 caffeinate 防止中途空闲睡眠（合上盖子用电池时仍会睡，这个挡不住）
+if [ -z "$QM_AWAKE" ]; then
+  QM_AWAKE=1 exec /usr/bin/caffeinate -i /bin/bash "$0" "$@"
+fi
 cd "$(dirname "$0")" || exit 1
 mkdir -p logs
 LOG="logs/$(date +%Y-%m-%d).log"
-# 电脑刚从睡眠醒来时可能还没联网：最多等 10 分钟
-for _ in $(seq 1 40); do
-  /usr/bin/curl -s -m 5 -o /dev/null https://query1.finance.yahoo.com && break
-  sleep 15
-done
-# 跑到一半断网会失败：10 分钟后自动再试一次（第一次的日志留在 .log.1st）
-run_scan() { .venv/bin/python screener.py >"$LOG" 2>&1; }
-if run_scan || { cp "$LOG" "$LOG.1st"; sleep 600; run_scan; }; then
+# 电脑刚从睡眠醒来时可能还没联网：每次扫描前最多等 10 分钟
+wait_net() {
+  for _ in $(seq 1 40); do
+    /usr/bin/curl -s -m 5 -o /dev/null https://query1.finance.yahoo.com && return 0
+    sleep 15
+  done
+  return 1
+}
+# 跑到一半断网会失败：最多试 3 次，间隔 10 分钟（前几次的日志留在 .log.1st / .log.2nd）
+run_scan() { wait_net; .venv/bin/python screener.py >"$LOG" 2>&1; }
+if run_scan || { cp "$LOG" "$LOG.1st"; sleep 600; run_scan; } || { cp "$LOG" "$LOG.2nd"; sleep 600; run_scan; }; then
   osascript -e 'display notification "今日 10 只候选已更新，打开 reports/latest.html" with title "Qullamaggie 扫描"'
   # 大盘深跌预警：跌破 200 日线或回撤 ≥15% 时，另弹一条带提示音的通知
   if [ -s reports/alert.txt ]; then

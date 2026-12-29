@@ -1,4 +1,4 @@
-"""达瓦斯箱体 + 威科夫 Spring 图解：reports/boxes.html（主页面底部链接打开）。
+"""达瓦斯箱体 + 真假箱体 + 威科夫 Spring 图解：reports/boxes.html（主页面底部链接打开）。
 
 两张示意图由程序画（SVG），文字是网页文字，不会糊、不会乱码；深色 / 浅色模式都能看。
 原图（Google AI 生成，文字有乱码）存在 notes/google-ai/。K 线是按形态手工设定的示意数据，不是真实股票。
@@ -38,6 +38,12 @@ section.blk > .lead { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; 
 .chart .k-info .nb { fill: var(--card); stroke: var(--muted); } .chart .k-info .nt { fill: var(--ink); } .chart .k-info .lead-line { stroke: var(--muted); }
 .chart .k-warn .nb { fill: var(--amber-bg); stroke: var(--amber); } .chart .k-warn .nt { fill: var(--amber); } .chart .k-warn .lead-line { stroke: var(--amber); }
 .chart .lg { font-size: 11.5px; }
+.chart .box.bad { fill: var(--down); fill-opacity: .05; stroke: var(--down); stroke-opacity: .45; }
+.chart .upl, .chart .dnl { fill: none; stroke-width: 1.6; stroke-dasharray: 6 4; }
+.chart .upl { stroke: var(--up); } .chart .dnl { stroke: var(--down); }
+.gr { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 700; background: var(--accent); color: #fff; white-space: nowrap; }
+table.tf td.t { color: var(--up); } table.tf td.f { color: var(--down); }
+.kou { border-left: 5px solid var(--amber); margin-top: 14px; }
 .cap { font-size: 12px; color: var(--muted); margin: 6px 4px 0; }
 table.tf { margin-top: 4px; }
 table.tf th, table.tf td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); line-height: 1.6; white-space: normal; }
@@ -315,6 +321,190 @@ def spring_svg() -> str:
     return ch.svg("威科夫 Spring 示意图")
 
 
+# ---------- 真假箱体（2026-12-29，原图：notes/google-ai/真假箱体对比-原图.png） ----------
+def _keep(o, h, l, c, v, n_warm, show_warm=10, **extra):
+    ma = lambda x, k: np.array([np.mean(x[max(0, i - k + 1):i + 1]) if i >= k - 1 else np.nan for i in range(len(x))])  # noqa: E731
+    keep = slice(n_warm - show_warm, None)
+    return dict(o=o[keep], h=h[keep], l=l[keep], c=c[keep], v=v[keep], ma20=ma(c, 20)[keep], ma50=ma(c, 50)[keep],
+                vma50=ma(v, 50)[keep], **extra)
+
+
+def truebox_data():
+    """真箱体：VCP 式三次回撤一次比一次浅，低点抬高，末端缩量，放量突破。"""
+    rng = np.random.RandomState(21)
+    C, V, R = [], [], []
+
+    def seg(cs, vs, r):
+        C.extend(cs), V.extend(vs), R.extend([r] * len(cs))
+
+    seg(list(np.linspace(62, 95, 50) + rng.normal(0, 0.9, 50)), list(rng.uniform(0.9, 1.3, 50)), 1.4)  # 预热（不显示）
+    seg(list(np.linspace(96, 100.2, 6) + rng.normal(0, 0.4, 6)), list(rng.uniform(1.2, 1.5, 6)), 1.5)   # 上涨到箱顶
+    seg(list(np.linspace(98.6, 89.2, 8) + rng.normal(0, 0.4, 8)), list(rng.uniform(1.1, 1.4, 8)), 1.8)  # 第 1 次回撤
+    seg(list(np.linspace(90.0, 99.0, 8) + rng.normal(0, 0.4, 8)), list(rng.uniform(0.8, 1.05, 8)), 1.5)
+    seg(list(np.linspace(98.2, 94.0, 5)), list(rng.uniform(0.65, 0.85, 5)), 1.1)                         # 第 2 次回撤
+    seg(list(np.linspace(94.8, 99.2, 5)), list(rng.uniform(0.55, 0.75, 5)), 0.9)
+    seg([98.4, 97.6, 97.2], [0.5, 0.48, 0.45], 0.55)                                                    # 第 3 次回撤
+    seg([97.9, 98.5, 98.8, 98.4, 98.9, 99.1], list(rng.uniform(0.3, 0.4, 6)), 0.3)                      # 末端收紧
+    seg([104.2], [2.6], 0.5)                                                                            # 放量突破
+    seg([105.8, 107.4, 106.9, 109.2, 110.6], [1.7, 1.35, 1.0, 1.25, 1.15], 1.2)
+    o, h, l, c, v = _ohlc(C, V, R, rng)
+    nw = 50
+    b0, b1, bo = nw + 5, nw + 40, nw + 41          # 箱体从第一个高点到突破前一天
+    top, bot = 101.0, 88.0
+    h[b0:b1 + 1] = np.minimum(h[b0:b1 + 1], top - 0.2)
+    h[b0] = top - 0.25
+    o[bo], l[bo], h[bo] = 99.2, 99.0, 104.7
+    # 三个回撤低点（逐次抬高）
+    lows = {}
+    for name, a, b, floor in (("1", nw + 6, nw + 14, bot + 0.6), ("2", nw + 22, nw + 27, 93.2), ("3", nw + 32, nw + 35, 96.6)):
+        k = a + int(np.argmin(l[a:b]))
+        l[a:b] = np.maximum(l[a:b], floor)
+        l[k] = floor
+        lows[name] = k
+    sw = 10 - nw  # 原坐标 → 显示坐标
+    peaks = [b0, nw + 21, nw + 31]
+    depth = [l[lows[k]] / h[p] - 1 for k, p in zip("123", peaks)]
+    return _keep(o, h, l, c, v, nw, box=(b0 + sw, b1 + sw, bot, top), bo=bo + sw,
+                 lows=[lows[k] + sw for k in "123"], depth=depth, tight=(nw + 35 + sw, b1 + sw))
+
+
+def falsebox_data():
+    """假箱体：大涨之后宽幅震荡、不收窄，低点下移，长上影，下跌放量；假突破后放量跌破箱底。"""
+    rng = np.random.RandomState(33)
+    C, R = [], []
+    C.extend(np.linspace(55, 92, 50) + rng.normal(0, 0.9, 50)), R.extend([1.5] * 50)          # 预热（不显示）
+    C.extend(np.linspace(93, 100, 5) + rng.normal(0, 0.4, 5)), R.extend([2.0] * 5)             # 冲到高位
+    swings = [100.0, 91.5, 100.8, 89.8, 100.4, 88.6, 100.9, 87.6, 100.0]
+    for a, b in zip(swings, swings[1:]):
+        k = 4 if b < a else 5
+        C.extend(list(np.linspace(a, b, k + 1)[1:] + rng.normal(0, 0.7, k))), R.extend([2.4] * k)
+    fake = len(C)
+    C.extend([99.4]), R.extend([1.0])                                                            # 假突破：冲高回落
+    C.extend([97.6, 95.0, 92.4, 89.6]), R.extend([2.0] * 4)
+    bd = len(C)
+    C.extend([84.0, 82.6, 83.4, 81.0]), R.extend([1.6] * 4)                                       # 放量跌破箱底
+    C = np.array(C)
+    up = np.r_[True, C[1:] >= C[:-1]]
+    V = np.where(up, rng.uniform(0.8, 1.15, len(C)), rng.uniform(1.35, 1.9, len(C)))           # 涨缩量、跌放量
+    V[:50] = rng.uniform(0.9, 1.3, 50)
+    V[fake], V[bd] = 2.3, 2.8
+    o, h, l, c, v = _ohlc(list(C), list(V), R, rng)
+    nw = 50
+    b0, b1 = nw + 4, fake - 1
+    top, bot = 102.0, 86.8
+    h[b0:b1 + 1] = np.minimum(h[b0:b1 + 1], top - 0.3)
+    l[b0:b1 + 1] = np.maximum(l[b0:b1 + 1], bot + 0.4)
+    # 长上影线（冲高被卖）：挑箱体里靠近箱顶的几根
+    wick = [i for i in range(b0, b1) if c[i] > 97.5 and c[i] < c[i - 1] + 2][:5]
+    for i in wick:
+        o[i] = c[i] + rng.uniform(-0.6, 0.6)
+        h[i] = top - 0.3
+    o[fake], h[fake], l[fake] = 100.6, 106.0, 99.0
+    o[bd], h[bd], l[bd] = 88.4, 88.8, 83.4
+    sw = 10 - nw
+    lows = []
+    for a, b in ((nw + 4, nw + 13), (nw + 13, nw + 22), (nw + 22, nw + 31), (nw + 31, nw + 40)):
+        lows.append(a + int(np.argmin(l[a:b])) + sw)
+    return _keep(o, h, l, c, v, nw, box=(b0 + sw, b1 + sw, bot, top), fake=fake + sw, bd=bd + sw,
+                 wick=[i + sw for i in wick], lows=lows)
+
+
+def _elabel(ch, vals, color, text, dy=0, vol=False):
+    """均线名放在价格刻度右边，避开刻度数字。"""
+    i = ch.n - 1
+    yy = (ch.vy(vals[i]) if vol else ch.y(vals[i])) + dy
+    ch.front.append(f'<text x="{ch.W - ch.PADR + 38}" y="{yy + 4:.1f}" class="lg" fill="{color}" font-weight="700">{html.escape(text)}</text>')
+
+
+def _poly(ch, pts, cls):
+    ch.back.append(f'<polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in pts)}" class="{cls}"/>')
+
+
+def truebox_svg() -> str:
+    d = truebox_data()
+    ch = Chart(d, 80, 116, PH=360, VH=110, PADR=110)
+    ch.grid(5)
+    b0, b1, lo, hi = d["box"]
+    bo = d["bo"]
+    x0, x1, y0, y1 = ch.rect(b0, b1, lo, hi, "box")
+    ch.text((x0 + x1) / 2, y0 - 9, "真箱体：蓄力（VCP 式收紧整理）", "boxlbl")
+    ch.hline(hi, b0, ch.n - 1, "edge")
+    ch.text(x0 + 4, y0 - 9, f"箱顶（阻力）{hi:.0f}", "edgelbl", anchor="start")
+    ch.hline(lo, b0, b1, "edge", f"箱底（支撑）{lo:.0f}", dy=15)
+    _poly(ch, [(ch.x(k), ch.y(d["l"][k]) + 6) for k in d["lows"]], "upl")
+    t0, t1 = d["tight"]
+    ch.rect(t0, t1, 96.2, 100.4, "hl")
+    ch.rect(t0, t1, 0, 0, "hl", vol=True)
+    ch.line(d["ma50"], MA50C)
+    ch.line(d["ma20"], MA20C)
+    ch.line(d["vma50"], MA50C, vol=True, width=1.6)
+    ch.candles()
+    _elabel(ch, d["ma20"], MA20C, "20 日线", dy=-4)
+    _elabel(ch, d["ma50"], MA50C, "50 日线", dy=6)
+    _elabel(ch, d["vma50"], MA50C, "50 日均量", vol=True, dy=-10)
+    dep = " → ".join(f"{x * 100:.0f}%" for x in d["depth"])
+    k1, k2, k3 = d["lows"]
+    ch.note(ch.x(k2), ch.y(d["l"][k2]) + 2, ch.x(k1) - 10, ch.y(84.6), "低点逐步抬高",
+            [f"三次回撤 {dep}，一次比一次浅"], "info")
+    ch.note(ch.x(t0 + 2), ch.y(96.2), ch.x(t0) - 30, ch.y(86.6), "箱体末端：K 线又小又密",
+            ["振幅收到最小，安静"], "warn")
+    ch.note(ch.x(bo), ch.y(d["h"][bo]) - 3, ch.x(bo) - 120, ch.y(115.2), "买点：放量突破箱顶",
+            ["收盘站在箱顶上方、靠近最高价"], "buy")
+    ch.note(ch.x(t0 + 2), ch.vy(d["v"][t0 + 2]), ch.x(t0) - 250, ch.PH + ch.GAP + 6, "末端极度缩量（远低于均量线）", [], "warn")
+    ch.note(ch.x(bo), ch.vy(d["v"][bo]), ch.x(bo) + 22, ch.PH + ch.GAP + 6, "突破日放量", ["≥ 均量 2 倍"], "buy")
+    return ch.svg("真箱体示意图")
+
+
+def falsebox_svg() -> str:
+    d = falsebox_data()
+    ch = Chart(d, 76, 112, PH=360, VH=110, PADR=110)
+    ch.grid(5)
+    b0, b1, lo, hi = d["box"]
+    fk, bd = d["fake"], d["bd"]
+    x0, x1, y0, y1 = ch.rect(b0, b1, lo, hi, "box bad")
+    ch.text((x0 + x1) / 2, y0 - 9, "假箱体：高位宽幅震荡（派发嫌疑）", "boxlbl")
+    ch.hline(hi, b0, ch.n - 1, "edge")
+    ch.text(x0 + 4, y0 - 9, f"箱顶 {hi:.0f}", "edgelbl", anchor="start")
+    ch.hline(lo, b0, ch.n - 1, "edge")
+    ch.text(x0 + 4, y1 + 15, f"箱底 {lo:.0f}", "edgelbl", anchor="start")
+    _poly(ch, [(ch.x(k), ch.y(d["l"][k]) + 6) for k in d["lows"]], "dnl")
+    ch.line(d["ma50"], MA50C)
+    ch.line(d["ma20"], MA20C)
+    ch.line(d["vma50"], MA50C, vol=True, width=1.6)
+    ch.candles()
+    _elabel(ch, d["ma20"], MA20C, "20 日线", dy=8)
+    _elabel(ch, d["ma50"], MA50C, "50 日线", dy=-8)
+    _elabel(ch, d["vma50"], MA50C, "50 日均量", vol=True, dy=-10)
+    w = d["wick"][1] if len(d["wick"]) > 1 else d["wick"][0]
+    ch.note(ch.x(w), ch.y(d["h"][w]), ch.x(w) - 40, ch.y(110.8), "长上影线：冲到箱顶就被卖",
+            ["上方卖压重"], "warn")
+    ch.note(ch.x(d["lows"][1]), ch.y(d["l"][d["lows"][1]]) + 6, ch.x(b0) - 4, ch.y(80.6), "低点不断下移",
+            ["每次回落都比上次低，宽幅震荡不收窄"], "info")
+    ch.note(ch.x(fk), ch.y(d["h"][fk]) - 3, ch.x(fk) + 14, ch.y(111.0), "假突破：冲过箱顶又收回",
+            ["长上影、收盘回到箱内"], "sell")
+    ch.note(ch.x(bd), ch.y(d["l"][bd]) + 3, ch.x(bd) - 230, ch.y(79.4), "放量跌破箱底：离场",
+            ["持有的话止损早该触发"], "sell")
+    ch.note(ch.x(d["lows"][2]), ch.vy(d["v"][d["lows"][2]]), ch.x(b0) + 10, ch.PH + ch.GAP + 6, "跌放量、涨缩量（派发特征）", [], "warn")
+    return ch.svg("假箱体示意图")
+
+
+# 维度, 真箱体, 假箱体, 本项目里看哪里, 等级
+TF_ROWS = [
+    ("波动幅度", "从左到右逐渐收窄，末端极安静", "一直宽幅震荡，单日振幅大",
+     "排序里的“振幅收窄”（10 日振幅 ÷ ADR，占 25%）", "B"),
+    ("低点方向", "低点逐步抬高，站在 20 / 50 日线上", "低点不断下移，频繁跌破 20 日线",
+     "均线位置能看到；“低点抬高”还没自动算（规格 S34）", "B"),
+    ("末端成交量", "极度缩量，远低于 50 日均量", "持续大量，换手高却不创新高",
+     "排序里的“量缩”（5 日均量 ÷ 50 日均量，占 15%）", "B"),
+    ("K 线外观", "实体小、影线短", "长上影线、大阴大阳多",
+     "看图；“上涨平滑 / 跳跃式上涨”标签可作旁证", "B / C"),
+    ("突破当天", "放量长阳突破，收盘站稳箱顶", "盘中刺破箱顶后迅速回落，收回箱内",
+     "候选表“收盘位置”“量比”“突破后”（站上 / 重新站上 / 跌回箱体）", "B"),
+    ("所处位置（原图没有，本页补充）", "上涨中途的第一、二个整理（第 2 阶段）", "已经大涨很久之后的高位（第 3 阶段）",
+     "温斯坦“阶段”；同一个形态出现在哪个阶段，意义完全不同", "B"),
+]
+
+
 DARVAS_ROWS = [
     ("入场时机", "收盘站稳箱顶；或等突破后缩量回踩箱顶不破，再买",
      "① 收盘站稳箱顶时入场；② 突破后缩量回踩、箱顶守住时买入"),
@@ -342,21 +532,23 @@ TIERS = [
 def build(generated: str) -> str:
     drow = "".join(f'<tr><td>{a}</td><td>{html.escape(b)}<span class="s">{html.escape(c)}</span></td></tr>' for a, b, c in DARVAS_ROWS)
     diff = "".join(f"<tr><td>{a}</td><td>{html.escape(b)}</td><td>{html.escape(c)}</td></tr>" for a, b, c in DIFF_ROWS)
+    tf = "".join(f'<tr><td>{html.escape(a)}</td><td class="t">{html.escape(b)}</td><td class="f">{html.escape(c)}</td>'
+                 f'<td>{html.escape(e)}</td><td><span class="gr">{g}</span></td></tr>' for a, b, c, e, g in TF_ROWS)
     tiers = "".join(f"<tr><td>{a}</td><td>{html.escape(b)}</td><td>{c}</td><td>{html.escape(e)}</td></tr>" for a, b, c, e in TIERS)
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>达瓦斯箱体 + 威科夫 Spring 图解</title>
+<title>达瓦斯箱体 · 真假箱体 · 威科夫 Spring 图解</title>
 <style>{CSS}</style>
 </head>
 <body>
 <main>
 <header>
   <div>
-    <h1>📦 达瓦斯箱体 + 威科夫 Spring 图解</h1>
-    <p>同一个箱体的两种做法：箱顶突破时买（达瓦斯），箱底被扫后收回时买（Spring） · 生成于 {generated}</p>
+    <h1>📦 达瓦斯箱体 · 真假箱体 · 威科夫 Spring 图解</h1>
+    <p>箱体的三个问题：箱顶突破时怎么买（达瓦斯），这个箱体是蓄力还是出货（真假箱体），箱底被扫后收回时怎么买（Spring） · 生成于 {generated}</p>
   </div>
   <div><a class="btn" href="latest.html">← 回到今日动量股</a></div>
 </header>
@@ -375,8 +567,33 @@ def build(generated: str) -> str:
   </div>
 </section>
 
+<section class="blk" id="truefalse">
+  <h2>二、真箱体还是假箱体：蓄力 vs 出货</h2>
+  <p class="lead">长得都像“箱体”，结局相反：一个是上涨中途在蓄力，等放量突破；一个是大涨之后高位震荡、筹码在换手，最后往下破。区别在波动、低点、成交量、K 线和位置五处。</p>
+  <div class="card chart-card"><div class="chart-wrap">{truebox_svg()}</div></div>
+  <div class="card chart-card" style="margin-top:12px"><div class="chart-wrap">{falsebox_svg()}</div>
+    <p class="cap">两张都是示意图，K 线是按形态设定的数据，不是真实股票。<span style="color:{MA20C}">━</span> 20 日线 · <span style="color:{MA50C}">━</span> 50 日线 · 绿 / 红虚线 = 低点连线 · 橙色虚框 = 末端收紧、缩量。</p></div>
+  <div class="card" style="margin-top:14px"><h3 style="font-size:15px;margin:0 0 8px">对比速查表</h3>
+    <div class="chart-wrap"><table class="tf"><thead><tr><th>看什么</th><th>真箱体（买）</th><th>假箱体（避开 / 走）</th><th>在本项目里看哪里</th><th>等级</th></tr></thead><tbody>{tf}</tbody></table></div></div>
+  <div class="two">
+    <div class="card kou"><h3>原图口诀，和需要打的折扣</h3>
+      <p style="margin:0 0 6px">“真箱体像睡着的狮子（安静、缩量、收窄），假箱体像发疯的猴子（乱跳、巨量、滞涨）。”方向是对的，但：</p><ul>
+      <li><b>“5 秒辨真伪”说过头了</b>。上面五条是概率，不是保证。真箱体放量突破后照样会失败，所以止损必须挂（见 <a href="stops.html">止损页</a>）。</li>
+      <li><b>“主力出货”是解释，不是能看到的事实</b>。能看到的只有量和价：跌放量、涨缩量、长上影、低点下移。按这些规则执行，不用猜谁在卖。</li>
+      <li><b>突破量的门槛</b>：原图写“≥ 1.5 倍均量”，没有给出处；本项目用量比 ≥ 2 倍（20 日均量）算放量，1.5–2 倍只算略放量。</li>
+      <li><b>原图没讲位置</b>：同样的宽幅震荡，在底部（第 1 阶段）可能是筑底，在大涨后（第 3 阶段）才是见顶嫌疑。先看 <a href="theories.html#weinstein">温斯坦四阶段</a>。</li>
+    </ul></div>
+    <div class="card"><h3>怎么用</h3><ol>
+      <li>候选股先过一遍表里前四行，三条以上像“假箱体”就划掉。</li>
+      <li>买点只在“突破当天”那一行确认：盘中过箱顶不算数，收盘要站稳、靠近最高价，量要放出来。</li>
+      <li>已经买了的，出现“冲过箱顶又收回”或“跌回箱体”（候选表“突破后”变红）：按 <a href="breakout.html">真假突破</a> 页的步骤处理，不要死扛。</li>
+      <li>放量跌破箱底，不管之前怎么判断，都离场。</li>
+    </ol></div>
+  </div>
+</section>
+
 <section class="blk">
-  <h2>二、威科夫 Spring（弹簧效应）洗盘买点</h2>
+  <h2>三、威科夫 Spring（弹簧效应）洗盘买点</h2>
   <p class="lead">不预测突破，等机构把箱底下面的止损扫掉、恐慌盘洗出去，价格重新收回箱体时做多。像弹簧往下按一下再弹起来，所以叫 Spring（原图写的“春意盎然”是误译）。</p>
   <div class="card chart-card"><div class="chart-wrap">{spring_svg()}</div>
     <p class="cap">示意图，K 线是按形态设定的数据，不是真实股票。红色虚线 = 止损位，灰线 = 20 日均量，橙色虚框 = 二次测试时的缩量。</p></div>
@@ -396,14 +613,14 @@ def build(generated: str) -> str:
 </section>
 
 <section class="blk">
-  <h2>三、不同股票被扫多深</h2>
+  <h2>四、不同股票被扫多深</h2>
   <p class="lead">流动性越差、市值越小，算法把箱底 / 箱顶刺穿得越深。下表是 Google AI 给的经验范围，没有出处，当量级看。</p>
   <div class="card"><table class="tf"><thead><tr><th>类型</th><th>例子</th><th>典型刺穿幅度</th><th>特点</th></tr></thead><tbody>{tiers}</tbody></table>
     <p class="cap">表里的幅度比止损页默认的缓冲（最低点下方 0.3%–0.5%）大得多，说明缓冲挡不住所有插针；止损总距离仍以 ≤ 1 个 ADR 为上限，被扫后按真假突破页第 ⑤ 步考虑买回。
     高危时段、和其他说法对不上的地方，见 <a href="anti-ai.html">🛡 防止被 AI 洗盘</a> 第四、五节和“核对时发现的问题”。</p></div>
 </section>
 
-<p class="src">箱体和威科夫的警示信号、注意事项和参考价值（A–D 级）汇总在 <a href="reliability.html#theories">⚖️ 参数可靠度分级 · 第四节</a>。<br>来源：Google AI 模式生成的两张图（2026-12），原图存在 notes/google-ai/（达瓦斯箱体-原图.png、威科夫Spring-原图.png），原图里的中文有乱码，这里按原意重写，图由程序重画。</p>
+<p class="src">箱体和威科夫的警示信号、注意事项和参考价值（A–D 级）汇总在 <a href="reliability.html#theories">⚖️ 参数可靠度分级 · 第四节</a>。<br>来源：Google AI 模式生成的两张图（2026-12），原图存在 notes/google-ai/（达瓦斯箱体-原图.png、威科夫Spring-原图.png），原图里的中文有乱码，这里按原意重写，图由程序重画。真假箱体对比来自 Gemini 生成的图（2026-12-29，真假箱体对比-原图.png），图由程序重画，“所处位置”一行和口诀的折扣是核对后补充的。</p>
 <footer>仅供学习，不构成投资建议。</footer>
 </main>
 </body>

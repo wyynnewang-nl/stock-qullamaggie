@@ -327,7 +327,14 @@ def _index_state(r: dict) -> str:
 
 def market_regime(syms=("QQQ", "IWM", "SPY")) -> dict:
     rows = []
-    df = yf.download(list(syms), period="1y", group_by="ticker", auto_adjust=True, progress=False)
+    # 网络刚恢复时 Yahoo 偶尔返回空数据：最多试 3 次，还不行就报一个看得懂的错（run.sh 会整体重试）
+    for attempt in range(3):
+        df = yf.download(list(syms), period="1y", group_by="ticker", auto_adjust=True, progress=False)
+        if all(s in df.columns.get_level_values(0) and df[s]["Close"].dropna().size >= 60 for s in syms):
+            break
+        time.sleep(30)
+    else:
+        raise RuntimeError(f"指数 {', '.join(syms)} 日线下载失败（多半是没网或 Yahoo 限流）")
     for s in syms:
         c = df[s]["Close"].dropna()
         s10, s20, s50 = (c.rolling(n).mean() for n in (10, 20, 50))
