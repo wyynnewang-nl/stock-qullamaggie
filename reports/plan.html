@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交易计划 2026-12-29</title>
+<style>
+:root {
+  --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #e4e2db;
+  --up: #12805c; --down: #c23b32; --up-bg: #e3f3ec; --down-bg: #fbe7e5;
+  --amber: #a86400; --amber-bg: #fdf0d9; --accent: #1f4fd1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141412; --card: #1e1e1b; --ink: #ecebe6; --muted: #9c9a93; --line: #2f2e2a;
+    --up: #4cc794; --down: #f0776d; --up-bg: #163a2b; --down-bg: #43201d;
+    --amber: #f2b45a; --amber-bg: #3c2c12; --accent: #8aa8ff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141412; --card: #1e1e1b; --ink: #ecebe6; --muted: #9c9a93; --line: #2f2e2a;
+  --up: #4cc794; --down: #f0776d; --up-bg: #163a2b; --down-bg: #43201d;
+  --amber: #f2b45a; --amber-bg: #3c2c12; --accent: #8aa8ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; }
+main { max-width: 1360px; margin: 0 auto; padding: 28px 16px 48px; }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+header p { margin: 0; color: var(--muted); font-size: 13px; }
+h2 { font-size: 17px; margin: 0; }
+h3 { font-size: 15px; margin: 24px 0 10px; }
+.btn { display: inline-block; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.btn:hover, .btn:focus-visible { border-color: var(--accent); outline: none; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.pos { color: var(--up); } .neg { color: var(--down); } .mut { color: var(--muted); }
+.sub { display: block; font-size: 12px; color: var(--muted); }
+
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 24px 0 10px; }
+.sort { display: inline-flex; gap: 4px; padding: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; font-size: 13px; }
+.sort button { font: inherit; border: 0; background: none; color: var(--muted); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.sort button[aria-pressed="true"] { background: var(--ink); color: var(--card); font-weight: 650; }
+.tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tab { font: inherit; text-align: left; cursor: pointer; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-left: 4px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.tab:hover { border-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tab[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.tab.green { border-left-color: var(--up); } .tab.yellow { border-left-color: var(--amber); } .tab.red { border-left-color: var(--down); }
+.tab .t1 { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.tab .sym { font-weight: 700; } .tab .cn { font-size: 13px; color: var(--muted); }
+.tab .t2 { display: block; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tab .rk { display: inline-block; min-width: 26px; font-size: 11px; font-weight: 700; color: var(--muted); }
+
+.panel[hidden] { display: none; }
+.ov { margin-top: 16px; }
+.ov-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ov-head .px { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.verdict { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 650; padding: 4px 10px; border-radius: 8px; }
+.verdict.green { background: var(--up-bg); color: var(--up); } .verdict.yellow { background: var(--amber-bg); color: var(--amber); }
+.verdict.red { background: var(--down-bg); color: var(--down); }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px; }
+.stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.stat .k { font-size: 12px; color: var(--muted); }
+.stat .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.chip { font-size: 12.5px; padding: 3px 9px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.chip.y { background: var(--up-bg); color: var(--up); } .chip.n { background: var(--down-bg); color: var(--down); }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+th { text-align: right; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: bottom; }
+td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+tr:last-child td { border-bottom: 0; }
+.tbl { overflow-x: auto; padding: 14px 16px; }
+.rank { color: var(--muted); }
+.name a { color: var(--ink); font-weight: 650; text-decoration: none; }
+.name a:hover { color: var(--accent); }
+.name .tk { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.name .co { display: block; font-size: 12px; color: var(--muted); white-space: normal; max-width: 240px; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-top: 3px; }
+.tag.ok { background: var(--up-bg); color: var(--up); } .tag.ld { background: var(--bg); color: var(--muted); }
+.pp { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--up-bg); color: var(--up); }
+.soon { color: var(--down); font-weight: 650; }
+.hi { font-weight: 700; }
+.empty { color: var(--muted); padding: 8px 0; }
+.star { font: inherit; font-size: 17px; line-height: 1; vertical-align: -1px; margin-left: 6px; padding: 2px 4px; border: 0;
+  background: none; color: var(--muted); cursor: pointer; border-radius: 6px; }
+.star:hover, .star:focus-visible { color: var(--amber); background: var(--amber-bg); outline: none; }
+.star[aria-pressed="true"] { color: var(--amber); }
+.watch { margin-top: 36px; }
+.watch-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.watch-head h2 { font-size: 18px; }
+.wst { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-top: 3px; }
+.wst.in { background: var(--up-bg); color: var(--up); } .wst.out { background: var(--bg); color: var(--muted); }
+td.act { padding-left: 4px; }
+.view { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; background: var(--card); }
+.view:hover, .view:focus-visible { border-color: var(--accent); background: var(--accent); color: var(--card); outline: none; }
+
+.tip-wrap { position: relative; display: inline-block; vertical-align: 1px; }
+.info-btn { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--muted); background: none;
+  color: var(--muted); font: italic 700 10px/14px Georgia, serif; cursor: help; text-align: center; }
+.info-btn:hover, .info-btn:focus-visible, .tip-wrap.open .info-btn { border-color: var(--accent); color: var(--accent); outline: none; }
+.tip { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 10; width: min(300px, calc(100vw - 32px));
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  font-size: 13px; font-weight: 400; line-height: 1.6; text-align: left; white-space: normal; box-shadow: 0 12px 32px rgba(0,0,0,.14); }
+.tip::before { content: ""; position: absolute; top: -8px; left: 0; right: 0; height: 8px; }
+.tip .tl { display: block; margin-top: 6px; }
+.tip-wrap:hover .tip, .tip-wrap:focus-within .tip, .tip-wrap.open .tip { display: block; }
+.note { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+footer { margin-top: 32px; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .tabs { grid-template-columns: 1fr 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .tbl { padding: 4px 16px; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tr { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px 10px; }
+  tr:last-child { border-bottom: 0; }
+  td { border: 0; padding: 0; text-align: left !important; white-space: normal; }
+  td.rank { display: none; }
+  td.name, td.wide, td.act { grid-column: 1 / -1; }
+  .view { display: block; text-align: center; padding: 8px; }
+  td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--muted); }
+  .tip { left: 0; right: auto; }
+}
+
+main { max-width: 1100px; }
+.banner { padding: 14px 16px; margin-top: 16px; border-left: 5px solid var(--amber); }
+.banner.go { border-left-color: var(--up); } .banner.wait { border-left-color: var(--down); }
+.banner b.big { font-size: 17px; }
+.banner p { margin: 6px 0 0; }
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.stats .card { padding: 10px 12px; }
+.stats .k { font-size: 12.5px; color: var(--muted); }
+.stats .v { font-size: 22px; font-weight: 750; margin-top: 2px; }
+.stats .s { font-size: 12px; color: var(--muted); }
+.stock { margin-top: 16px; padding: 14px 16px; }
+.stock h2 { font-size: 18px; margin: 0; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.stock h2 a { color: var(--ink); text-decoration: none; } .stock h2 a:hover { color: var(--accent); }
+.stock .tk { font-size: 13px; color: var(--muted); font-weight: 600; }
+.tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+.tag.today { background: var(--up-bg); color: var(--up); } .tag.later { background: var(--amber-bg); color: var(--amber); }
+.tag.sim { background: var(--down-bg); color: var(--down); } .tag.info { background: var(--card); color: var(--muted); border: 1px solid var(--line); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+.box h3 { font-size: 14px; margin: 0 0 6px; color: var(--muted); }
+.order { font-size: 15px; line-height: 1.7; }
+.order b { font-size: 16px; }
+.num { font-variant-numeric: tabular-nums; }
+.box ul { margin: 4px 0 0; padding-left: 18px; } .box li { margin: 3px 0; font-size: 13.5px; line-height: 1.55; }
+table.steps { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+table.steps th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12.5px; border-bottom: 2px solid var(--line); padding: 6px 8px; }
+table.steps td { border-bottom: 1px solid var(--line); padding: 7px 8px; vertical-align: top; line-height: 1.55; text-align: left; white-space: normal; }
+table.steps td.when { white-space: nowrap; font-weight: 650; }
+table.steps td.sh { white-space: nowrap; font-weight: 750; }
+.buy { color: var(--up); } .sell { color: var(--down); } .warn { color: var(--amber); }
+.skip td { font-size: 13.5px; }
+.rules li { margin: 5px 0; line-height: 1.6; font-size: 13.5px; }
+.gr { display: inline-block; min-width: 22px; text-align: center; font-size: 11.5px; font-weight: 700; padding: 0 5px; border-radius: 3px; background: var(--accent); color: var(--card); margin-right: 4px; }
+.src { font-size: 12.5px; color: var(--muted); margin-top: 18px; } .src a, .card a { color: var(--accent); }
+@media (max-width: 860px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cols { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  table.steps thead { display: none; }
+  table.steps, table.steps tbody, table.steps tr, table.steps td { display: block; width: 100%; }
+  table.steps tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  table.steps td { border: 0; padding: 2px 0; white-space: normal; }
+  table.steps td.when, table.steps td.sh { display: inline-block; width: auto; margin-right: 10px; }
+  .tag { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>🤖 交易计划：12-29（周二）美股</h1>
+    <p>账户 $5,000 · 每批 3–5 只 · 数据截至美股 2026-12-28 收盘 · 生成于 2026-12-29 12:41</p>
+  </div>
+  <div><a class="btn" href="latest.html">← 回到今日动量股</a></div>
+</header>
+
+<div class="card banner ">
+  <b class="big">🟡 黄灯：每笔风险减半到 0.25%，只做排名最前的 2 只，其余等转绿</b>
+  <p>美股开盘：荷兰时间 15:30，收盘 22:00。这是程序按规则算出的<b>参考计划</b>，不是投资建议。还没在模拟盘照着执行满 30 笔之前，先用模拟盘。</p>
+  
+</div>
+
+<div class="stats">
+  <div class="card"><div class="k">今天每笔风险</div><div class="v">$12</div><div class="s">账户的 0.25%（绿灯 0.5%）</div></div>
+  <div class="card"><div class="k">计划只数</div><div class="v">5</div><div class="s">今天可做 2 只</div></div>
+  <div class="card"><div class="k">全部成交要的资金</div><div class="v">$1,933</div><div class="s">账户的 39%（绿灯版）</div></div>
+  <div class="card"><div class="k">全部止损最多亏</div><div class="v">$121</div><div class="s">账户的 2.4%（上限 3%）</div></div>
+  <div class="card"><div class="k">今天实际</div><div class="v">$343</div><div class="s">最多亏 $21</div></div>
+</div>
+
+
+<div class="card stock">
+  <h2><span>1.</span><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ACARL&amp;interval=D" target="_blank" rel="noopener">Carlsmed, Inc.</a>
+    <span class="tk">CARL · Health Information Services · ADR 6.4%</span><span class="tag today">今天可以做（风险减半）</span><span class="tag info">小市值：单只上限 20%，少拿过夜</span><span class="tag info">股数少，佣金约占风险 11%（超过 10%，可以一次卖完省一单）</span></h2>
+  <div class="cols">
+    <div class="box"><h3>买入</h3>
+      <div class="order num">买 <b>6 股</b>，约 $167（账户的 3%）<br>
+      订单：<b>Buy Stop-Limit</b>，触发价 <b>27.85</b>，限价 <b>27.99</b>，只当天有效（DAY）</div>
+      <ul>
+        <li><b>不盯盘</b>：荷兰时间 15:30 开盘前挂好。触发价 = 近 5 日最高价上方一点，现价 26.53。</li>
+        <li><b>能盯盘（更好）</b>：等 15:30–15:35 第一根 5 分钟 K 线走完，价格再突破这根 K 线的高点、并且高于 27.85 时买（ORH，B2）。</li>
+        <li>开盘直接跳空到 27.99 以上：限价单不会成交，<b>不追</b>。当天没成交就作废，明天看新计划。</li>
+      </ul></div>
+    <div class="box"><h3>止损（成交后马上挂）</h3>
+      <div class="order num"><b class="sell">Sell Stop 6 股 @ 26.06</b>，一直有效（GTC）<br>
+      距买入价 6.4%（1.00 个 ADR），这笔最多亏约 <b>$11</b></div>
+      <ul>
+        <li>止损来源：1 个 ADR 上限，取冷门价（避开整数和 .x0 / .x5 / .x9）。</li>
+        <li>买入当天收盘后：如果“当天最低价下方 0.3–0.5% 的冷门价”比 26.06 高，就把止损<b>上移</b>到那里（X1）。止损只上移，不下移。</li>
+        <li>普通止损单在盘前盘后不触发，跳空低开会按开盘价成交，可能亏得比计划多（A6、A7）。</li>
+      </ul></div>
+  </div>
+  <table class="steps"><thead><tr><th>时间（荷兰）</th><th>股数</th><th>做什么</th></tr></thead><tbody>
+    <tr><td class="when">12-29（周二） 15:30 起</td><td class="sh buy">买 6</td><td>按上面的订单买入；成交后立刻挂止损</td></tr>
+    <tr><td class="when">12-29（周二）–12-30（周三）</td><td class="sh sell">卖 6</td><td>跌到 26.06 止损单自动全部卖出，不手动干预（X2）</td></tr>
+    <tr><td class="when">12-31（周四）–1-5（周二）<br>收盘前 21:50</td><td class="sh sell">卖 2</td>
+      <td>第 3–5 天里，价格明显高于买入价时先卖约 1/3（2 股）锁定利润；剩下 4 股的止损移到买入价 27.85（X3）</td></tr>
+    <tr><td class="when">之后每天<br>收盘前 21:50</td><td class="sh sell">卖 4</td>
+      <td>收盘价跌破 <b>10 日线</b>（现在约 26.25，每天会变）就把剩下 4 股卖掉。只看收盘，盘中跌破又收回不卖（X4、X8）</td></tr>
+    <tr><td class="when">财报前一天<br>2027-02-25 之前</td><td class="sh sell">视情况</td><td>止损已经移到买入价以上的，可以拿过财报；否则财报前一天收盘前全部卖掉（E2）</td></tr>
+  </tbody></table>
+</div>
+<div class="card stock">
+  <h2><span>2.</span><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ATENB&amp;interval=D" target="_blank" rel="noopener">Tenable Holdings, Inc.</a>
+    <span class="tk">TENB · Software - Infrastructure · ADR 5.8%</span><span class="tag today">今天可以做（风险减半）</span><span class="tag info">股数少，佣金约占风险 12%（超过 10%，可以一次卖完省一单）</span></h2>
+  <div class="cols">
+    <div class="box"><h3>买入</h3>
+      <div class="order num">买 <b>3 股</b>，约 $176（账户的 4%）<br>
+      订单：<b>Buy Stop-Limit</b>，触发价 <b>58.66</b>，限价 <b>58.95</b>，只当天有效（DAY）</div>
+      <ul>
+        <li><b>不盯盘</b>：荷兰时间 15:30 开盘前挂好。触发价 = 近 5 日最高价上方一点，现价 57.96。</li>
+        <li><b>能盯盘（更好）</b>：等 15:30–15:35 第一根 5 分钟 K 线走完，价格再突破这根 K 线的高点、并且高于 58.66 时买（ORH，B2）。</li>
+        <li>开盘直接跳空到 58.95 以上：限价单不会成交，<b>不追</b>。当天没成交就作废，明天看新计划。</li>
+      </ul></div>
+    <div class="box"><h3>止损（成交后马上挂）</h3>
+      <div class="order num"><b class="sell">Sell Stop 3 股 @ 55.26</b>，一直有效（GTC）<br>
+      距买入价 5.8%（1.00 个 ADR），这笔最多亏约 <b>$10</b></div>
+      <ul>
+        <li>止损来源：1 个 ADR 上限，取冷门价（避开整数和 .x0 / .x5 / .x9）。</li>
+        <li>买入当天收盘后：如果“当天最低价下方 0.3–0.5% 的冷门价”比 55.26 高，就把止损<b>上移</b>到那里（X1）。止损只上移，不下移。</li>
+        <li>普通止损单在盘前盘后不触发，跳空低开会按开盘价成交，可能亏得比计划多（A6、A7）。</li>
+      </ul></div>
+  </div>
+  <table class="steps"><thead><tr><th>时间（荷兰）</th><th>股数</th><th>做什么</th></tr></thead><tbody>
+    <tr><td class="when">12-29（周二） 15:30 起</td><td class="sh buy">买 3</td><td>按上面的订单买入；成交后立刻挂止损</td></tr>
+    <tr><td class="when">12-29（周二）–12-30（周三）</td><td class="sh sell">卖 3</td><td>跌到 55.26 止损单自动全部卖出，不手动干预（X2）</td></tr>
+    <tr><td class="when">12-31（周四）–1-5（周二）<br>收盘前 21:50</td><td class="sh sell">卖 1</td>
+      <td>第 3–5 天里，价格明显高于买入价时先卖约 1/3（1 股）锁定利润；剩下 2 股的止损移到买入价 58.66（X3）</td></tr>
+    <tr><td class="when">之后每天<br>收盘前 21:50</td><td class="sh sell">卖 2</td>
+      <td>收盘价跌破 <b>10 日线</b>（现在约 54.70，每天会变）就把剩下 2 股卖掉。只看收盘，盘中跌破又收回不卖（X4、X8）</td></tr>
+    <tr><td class="when">财报前一天<br>2027-02-03 之前</td><td class="sh sell">视情况</td><td>止损已经移到买入价以上的，可以拿过财报；否则财报前一天收盘前全部卖掉（E2）</td></tr>
+  </tbody></table>
+</div>
+<div class="card stock">
+  <h2><span>3.</span><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ATLS&amp;interval=D" target="_blank" rel="noopener">Telos Corporation</a>
+    <span class="tk">TLS · Software - Infrastructure · ADR 7.1%</span><span class="tag later">转绿再做</span><span class="tag info">小市值：单只上限 20%，少拿过夜</span></h2>
+  <div class="cols">
+    <div class="box"><h3>买入（转绿时的股数；今天大盘黄灯不做）</h3>
+      <div class="order num">买 <b>29 股</b>，约 $354（账户的 7%）<br>
+      订单：<b>Buy Stop-Limit</b>，触发价 <b>12.20</b>，限价 <b>12.26</b>，只当天有效（DAY）</div>
+      <ul>
+        <li><b>不盯盘</b>：荷兰时间 15:30 开盘前挂好。触发价 = 近 5 日最高价上方一点，现价 12.10。</li>
+        <li><b>能盯盘（更好）</b>：等 15:30–15:35 第一根 5 分钟 K 线走完，价格再突破这根 K 线的高点、并且高于 12.20 时买（ORH，B2）。</li>
+        <li>开盘直接跳空到 12.26 以上：限价单不会成交，<b>不追</b>。当天没成交就作废，明天看新计划。</li>
+      </ul></div>
+    <div class="box"><h3>止损（成交后马上挂）</h3>
+      <div class="order num"><b class="sell">Sell Stop 29 股 @ 11.36</b>，一直有效（GTC）<br>
+      距买入价 6.9%（0.98 个 ADR），这笔最多亏约 <b>$24</b></div>
+      <ul>
+        <li>止损来源：1 个 ADR 上限，取冷门价（避开整数和 .x0 / .x5 / .x9）。</li>
+        <li>买入当天收盘后：如果“当天最低价下方 0.3–0.5% 的冷门价”比 11.36 高，就把止损<b>上移</b>到那里（X1）。止损只上移，不下移。</li>
+        <li>普通止损单在盘前盘后不触发，跳空低开会按开盘价成交，可能亏得比计划多（A6、A7）。</li>
+      </ul></div>
+  </div>
+  <table class="steps"><thead><tr><th>时间（荷兰）</th><th>股数</th><th>做什么</th></tr></thead><tbody>
+    <tr><td class="when">12-29（周二） 15:30 起</td><td class="sh buy">买 29</td><td>按上面的订单买入；成交后立刻挂止损</td></tr>
+    <tr><td class="when">12-29（周二）–12-30（周三）</td><td class="sh sell">卖 29</td><td>跌到 11.36 止损单自动全部卖出，不手动干预（X2）</td></tr>
+    <tr><td class="when">12-31（周四）–1-5（周二）<br>收盘前 21:50</td><td class="sh sell">卖 10</td>
+      <td>第 3–5 天里，价格明显高于买入价时先卖约 1/3（10 股）锁定利润；剩下 19 股的止损移到买入价 12.20（X3）</td></tr>
+    <tr><td class="when">之后每天<br>收盘前 21:50</td><td class="sh sell">卖 19</td>
+      <td>收盘价跌破 <b>10 日线</b>（现在约 11.20，每天会变）就把剩下 19 股卖掉。只看收盘，盘中跌破又收回不卖（X4、X8）</td></tr>
+    <tr><td class="when">财报前一天<br>2027-03-15 之前</td><td class="sh sell">视情况</td><td>止损已经移到买入价以上的，可以拿过财报；否则财报前一天收盘前全部卖掉（E2）</td></tr>
+  </tbody></table>
+</div>
+<div class="card stock">
+  <h2><span>4.</span><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NASDAQ%3ARCEL&amp;interval=D" target="_blank" rel="noopener">Avita Medical, Inc.</a>
+    <span class="tk">RCEL · Medical Devices · ADR 6.7%</span><span class="tag later">转绿再做</span><span class="tag info">小市值：单只上限 20%，少拿过夜</span></h2>
+  <div class="cols">
+    <div class="box"><h3>买入（转绿时的股数；今天大盘黄灯不做）</h3>
+      <div class="order num">买 <b>18 股</b>，约 $370（账户的 7%）<br>
+      订单：<b>Buy Stop-Limit</b>，触发价 <b>20.57</b>，限价 <b>20.67</b>，只当天有效（DAY）</div>
+      <ul>
+        <li><b>不盯盘</b>：荷兰时间 15:30 开盘前挂好。触发价 = 近 5 日最高价上方一点，现价 19.61。</li>
+        <li><b>能盯盘（更好）</b>：等 15:30–15:35 第一根 5 分钟 K 线走完，价格再突破这根 K 线的高点、并且高于 20.57 时买（ORH，B2）。</li>
+        <li>开盘直接跳空到 20.67 以上：限价单不会成交，<b>不追</b>。当天没成交就作废，明天看新计划。</li>
+      </ul></div>
+    <div class="box"><h3>止损（成交后马上挂）</h3>
+      <div class="order num"><b class="sell">Sell Stop 18 股 @ 19.22</b>，一直有效（GTC）<br>
+      距买入价 6.6%（0.98 个 ADR），这笔最多亏约 <b>$24</b></div>
+      <ul>
+        <li>止损来源：1 个 ADR 上限，取冷门价（避开整数和 .x0 / .x5 / .x9）。</li>
+        <li>买入当天收盘后：如果“当天最低价下方 0.3–0.5% 的冷门价”比 19.22 高，就把止损<b>上移</b>到那里（X1）。止损只上移，不下移。</li>
+        <li>普通止损单在盘前盘后不触发，跳空低开会按开盘价成交，可能亏得比计划多（A6、A7）。</li>
+      </ul></div>
+  </div>
+  <table class="steps"><thead><tr><th>时间（荷兰）</th><th>股数</th><th>做什么</th></tr></thead><tbody>
+    <tr><td class="when">12-29（周二） 15:30 起</td><td class="sh buy">买 18</td><td>按上面的订单买入；成交后立刻挂止损</td></tr>
+    <tr><td class="when">12-29（周二）–12-30（周三）</td><td class="sh sell">卖 18</td><td>跌到 19.22 止损单自动全部卖出，不手动干预（X2）</td></tr>
+    <tr><td class="when">12-31（周四）–1-5（周二）<br>收盘前 21:50</td><td class="sh sell">卖 6</td>
+      <td>第 3–5 天里，价格明显高于买入价时先卖约 1/3（6 股）锁定利润；剩下 12 股的止损移到买入价 20.57（X3）</td></tr>
+    <tr><td class="when">之后每天<br>收盘前 21:50</td><td class="sh sell">卖 12</td>
+      <td>收盘价跌破 <b>10 日线</b>（现在约 18.86，每天会变）就把剩下 12 股卖掉。只看收盘，盘中跌破又收回不卖（X4、X8）</td></tr>
+    <tr><td class="when">财报前一天<br>2027-02-11 之前</td><td class="sh sell">视情况</td><td>止损已经移到买入价以上的，可以拿过财报；否则财报前一天收盘前全部卖掉（E2）</td></tr>
+  </tbody></table>
+</div>
+<div class="card stock">
+  <h2><span>5.</span><a href="https://www.tradingview.com/chart/w3sfFSJt/?symbol=NYSE%3AZIP&amp;interval=D" target="_blank" rel="noopener">ZipRecruiter, Inc.</a>
+    <span class="tk">ZIP · Internet Content &amp; Information · ADR 6.3%</span><span class="tag later">转绿再做</span><span class="tag info">小市值：单只上限 20%，少拿过夜</span></h2>
+  <div class="cols">
+    <div class="box"><h3>买入（转绿时的股数；今天大盘黄灯不做）</h3>
+      <div class="order num">买 <b>57 股</b>，约 $436（账户的 9%）<br>
+      订单：<b>Buy Stop-Limit</b>，触发价 <b>7.66</b>，限价 <b>7.70</b>，只当天有效（DAY）</div>
+      <ul>
+        <li><b>不盯盘</b>：荷兰时间 15:30 开盘前挂好。触发价 = 近 5 日最高价上方一点，现价 7.37。</li>
+        <li><b>能盯盘（更好）</b>：等 15:30–15:35 第一根 5 分钟 K 线走完，价格再突破这根 K 线的高点、并且高于 7.66 时买（ORH，B2）。</li>
+        <li>开盘直接跳空到 7.70 以上：限价单不会成交，<b>不追</b>。当天没成交就作废，明天看新计划。</li>
+      </ul></div>
+    <div class="box"><h3>止损（成交后马上挂）</h3>
+      <div class="order num"><b class="sell">Sell Stop 57 股 @ 7.22</b>，一直有效（GTC）<br>
+      距买入价 5.7%（0.91 个 ADR），这笔最多亏约 <b>$25</b></div>
+      <ul>
+        <li>止损来源：1 个 ADR 上限，取冷门价（避开整数和 .x0 / .x5 / .x9）。</li>
+        <li>买入当天收盘后：如果“当天最低价下方 0.3–0.5% 的冷门价”比 7.22 高，就把止损<b>上移</b>到那里（X1）。止损只上移，不下移。</li>
+        <li>普通止损单在盘前盘后不触发，跳空低开会按开盘价成交，可能亏得比计划多（A6、A7）。</li>
+      </ul></div>
+  </div>
+  <table class="steps"><thead><tr><th>时间（荷兰）</th><th>股数</th><th>做什么</th></tr></thead><tbody>
+    <tr><td class="when">12-29（周二） 15:30 起</td><td class="sh buy">买 57</td><td>按上面的订单买入；成交后立刻挂止损</td></tr>
+    <tr><td class="when">12-29（周二）–12-30（周三）</td><td class="sh sell">卖 57</td><td>跌到 7.22 止损单自动全部卖出，不手动干预（X2）</td></tr>
+    <tr><td class="when">12-31（周四）–1-5（周二）<br>收盘前 21:50</td><td class="sh sell">卖 19</td>
+      <td>第 3–5 天里，价格明显高于买入价时先卖约 1/3（19 股）锁定利润；剩下 38 股的止损移到买入价 7.66（X3）</td></tr>
+    <tr><td class="when">之后每天<br>收盘前 21:50</td><td class="sh sell">卖 38</td>
+      <td>收盘价跌破 <b>10 日线</b>（现在约 7.11，每天会变）就把剩下 38 股卖掉。只看收盘，盘中跌破又收回不卖（X4、X8）</td></tr>
+    <tr><td class="when">财报前一天<br>2027-02-24 之前</td><td class="sh sell">视情况</td><td>止损已经移到买入价以上的，可以拿过财报；否则财报前一天收盘前全部卖掉（E2）</td></tr>
+  </tbody></table>
+</div>
+
+<div class="card" style="margin-top:16px;padding:14px 16px">
+  <h3 style="margin:0 0 6px;font-size:15px">没选上的候选</h3>
+  <table class="steps skip"><tbody><tr><td><b>SLGL</b> Sol-Gel Technologies Ltd.</td><td>每股风险 $30.84 已超过单笔风险 $12，1 股都买不了</td></tr><tr><td><b>NTSK</b> Netskope, Inc.</td><td>同行业（Software - Infrastructure）已经选了 2 只</td></tr><tr><td><b>S</b> SentinelOne, Inc.</td><td>同行业（Software - Infrastructure）已经选了 2 只</td></tr><tr><td><b>RPD</b> Rapid7, Inc.</td><td>同行业（Software - Infrastructure）已经选了 2 只</td></tr><tr><td><b>QLYS</b> Qualys, Inc.</td><td>突破后又跌回箱体（假突破）；同行业（Software - Infrastructure）已经选了 2 只</td></tr></tbody></table>
+</div>
+
+<div class="card" style="margin-top:16px;padding:14px 16px">
+  <h3 style="margin:0 0 6px;font-size:15px">这个计划按哪些规则算的</h3>
+  <ul class="rules">
+    <li><span class="gr">A</span>大盘：绿灯正常做；黄灯每笔风险减半、只做前 2 只；红灯不开新仓（B1、P6）</li>
+    <li><span class="gr">A</span>股数 = 每笔风险金额 ÷（买入价 − 止损价）；单只不超过账户 25%（小市值 20%）；几只全部成交也不超过现金，不加杠杆（P2、P3、G8）</li>
+    <li><span class="gr">A</span>止损距离不超过 1 个 ADR；财报 14 天内不开新仓；同一细分行业最多 2 只；全部风险合计 ≤ 3%（P4、E1、G3、G1）</li>
+    <li><span class="gr">B</span>买点：突破近 5 日高点，或开盘区间高点（ORH）；用 stop-limit 单，不追高（B2–B4）</li>
+    <li><span class="gr">B</span>卖出：第 1–2 天只看止损；第 3–5 天先卖约 1/3，剩余止损移到成本；之后收盘破 5.5% ADR 以上的快票看 10 日线，慢票看 20 日线（X2–X4）</li>
+    <li><span class="gr">A</span>佣金按盈透 Pro Tiered 约 $0.40/单 × 3 单，不能超过这笔风险的 10%（P5）</li>
+  </ul>
+  <p class="src">止损宽度用的是“1 个 ADR 上限”，比 Qullamaggie 理想的 1/3–1/2 个 ADR 宽，所以股数偏少。能盯盘、用开盘区间高点买入的话，当天最低价通常更近，止损可以收紧。
+  规则全文见 <a href="https://wyynnewang-nl.github.io/stock-qullamaggie/notes/trading-agent/spec.html">Trading Agent 特征与规则规格</a>；止损冷门价见 <a href="stops.html">止损页</a>；参数在 planner.py 顶部修改（账户资金、风险 %、只数）。</p>
+</div>
+<footer>仅供学习，不构成投资建议。</footer>
+</main>
+</body>
+</html>

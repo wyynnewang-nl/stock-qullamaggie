@@ -383,7 +383,8 @@ $noise_css
   <div>
   <h1>今日动量股</h1>
   <p>按 Qullamaggie 方法筛选 · 数据截至美股 $data_date 收盘 · 生成于 $generated</p>
-  <p class="hdr-links"><a class="journal-btn" href="market.html" target="_blank" rel="noopener">📊 美股市场 ↗</a>
+  <p class="hdr-links"><a class="journal-btn" href="plan.html" target="_blank" rel="noopener">🤖 交易计划 ↗</a>
+  <a class="journal-btn" href="market.html" target="_blank" rel="noopener">📊 美股市场 ↗</a>
   <a class="journal-btn" href="lynch.html" target="_blank" rel="noopener">🏛 林奇基本面 ↗</a>
   <a class="journal-btn" href="cross.html" target="_blank" rel="noopener">🔀 交叉股票 ↗</a>
   <a class="journal-btn" href="journal.html" target="_blank" rel="noopener">📒 个人复盘表 ↗</a></p>

@@ -712,6 +712,13 @@ def write_page(day: str, top: pd.DataFrame, regime: dict, stats: dict, names: di
                                                                  stats.get("breadth50")), encoding="utf-8")
     except Exception as e:  # noqa: BLE001
         print(f"  防洗盘页面生成失败：{e}", file=sys.stderr)
+    try:  # 交易计划 agent（主页面顶部按钮打开）：从 10 只里挑 3–5 只，算股数和买卖时间
+        import planner
+        import plan_page
+        pl = planner.plan(top, regime, str(stats.get("data_date", day)))
+        (REPORTS / "plan.html").write_text(plan_page.build(pl, datetime.now().strftime("%Y-%m-%d %H:%M")), encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print(f"  交易计划生成失败：{e}", file=sys.stderr)
     try:  # 个人复盘表（主页面顶部按钮打开）
         jp = journal_page.build(journal.summary(), datetime.now().strftime("%Y-%m-%d %H:%M"))
         (REPORTS / "journal.html").write_text(jp, encoding="utf-8")
